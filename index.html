@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blushverse - Beauty World</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif}
+body{background:#fff5f8}
+nav{display:flex;justify-content:space-between;align-items:center;padding:15px 5%;background:#fff;position:sticky;top:0;z-index:10;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.logo{font-size:24px;font-weight:800;color:#ff4d8d}.logo span{color:#ff9ec2}
+nav a{text-decoration:none;color:#555;font-weight:600;margin-left:12px;font-size:14px}
+.hero{padding:35px 5%;text-align:center}
+.hero h1{font-size:36px}.hero h1 span{color:#ff4d8d}
+.search-box{max-width:480px;margin:18px auto;display:flex;background:#fff;border-radius:25px;overflow:hidden;border:1.5px solid #ffc2d9}
+.search-box input{flex:1;padding:13px 18px;border:none;outline:none}
+.search-box button{background:#ff4d8d;color:#fff;border:none;padding:0 22px;font-weight:700;cursor:pointer}
+.section{padding:30px 5%}
+.section h2{text-align:center;font-size:28px}.sub{text-align:center;color:#888;margin:8px 0 20px}
+.cards{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
+.card{background:#fff;width:270px;border-radius:20px;overflow:hidden;box-shadow:0 5px 18px rgba(0,0,0,.06);text-align:center;padding-bottom:16px}
+.card img{width:100%;height:200px;object-fit:cover;background:#ffe6ef}
+.card h3{margin:10px 0 4px}.cat{font-size:12px;color:#ff4d8d;font-weight:700}
+.card p{color:#888;font-size:13px;padding:0 12px;min-height:36px}
+.price{color:#ff4d8d;font-weight:800;font-size:18px;margin:8px 0}.old{color:#aaa;text-decoration:line-through;font-size:14px;font-weight:400}
+.card button{background:#222;color:#fff;border:none;padding:10px 20px;border-radius:20px;cursor:pointer;width:85%}
+.card button.pink{background:#ff4d8d}
+.shop-bar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:20px}
+.shop-bar button{padding:8px 18px;border-radius:20px;border:1px solid #ffc2d9;background:#fff;cursor:pointer}
+.shop-bar button.active{background:#ff4d8d;color:#fff}
+.box{max-width:480px;margin:0 auto;background:#fff;padding:28px;border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.08)}
+.box h2{text-align:center;color:#ff4d8d;margin-bottom:14px}
+.box input{width:100%;padding:12px;margin-bottom:12px;border:1.5px solid #ffe0ec;border-radius:12px;outline:none;background:#fff9fb}
+.box button{width:100%;padding:12px;background:#ff4d8d;color:#fff;border:none;border-radius:12px;font-weight:700;cursor:pointer;margin-bottom:10px}
+.login-opt{background:#fff!important;color:#333!important;border:1.5px solid #ddd!important;display:flex;align-items:center;justify-content:center;gap:8px}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99;align-items:center;justify-content:center;padding:15px}
+.modal-box{background:#fff;width:100%;max-width:450px;border-radius:22px;padding:24px;text-align:center;position:relative}
+.modal-box img{width:100%;height:220px;object-fit:cover;border-radius:15px}
+.track-step{display:flex;gap:12px;align-items:center;text-align:left;margin:12px 0;padding:10px;border-radius:12px;background:#fff5f8}
+.track-step.done{background:#e8ffe8}
+.cartbar{background:#fff;margin:15px 5%;padding:16px;border-radius:18px;text-align:center;font-weight:700}
+footer{text-align:center;padding:20px;color:#999;font-size:13px}
+.lock{position:fixed;inset:0;background:rgba(255,245,248,.92);z-index:50;display:none;align-items:center;justify-content:center;text-align:center;padding:20px}
+</style>
+</head>
+<body>
+<nav><div class="logo">Blush<span>verse</span> 💖</div><div><a href="#home">Home</a><a href="#shop">Shop</a><a href="#track">Track Order 📦</a><a href="#login">Login</a><span style="background:#ffe6ef;padding:8px 12px;border-radius:20px;color:#ff4d8d;font-weight:700;">🛒 <span id="cartCount">0</span> | ₹<span id="cartTotal">0</span></span></div></nav>
+
+<div class="lock" id="lockScreen"><div><div style="font-size:60px;">🔒</div><h2>Please Login First</h2><p style="color:#777;margin:10px 0 18px;">To view details, add to cart or buy,<br>you must login to Blushverse.</p><button onclick="goLogin()" style="background:#ff4d8d;color:#fff;border:none;padding:12px 28px;border-radius:25px;font-weight:700;cursor:pointer;">Login Now 💖</button><p onclick="document.getElementById('lockScreen').style.display='none'" style="margin-top:12px;color:#888;cursor:pointer;">Cancel</p></div></div>
+
+<div class="hero" id="home">
+<h1>Welcome to <span>Blushverse</span> ✨</h1>
+<p>Your Beauty World - 50% OFF on Best Sellers! 💄</p>
+<div class="search-box"><input id="homeSearch" placeholder="Search products... Lipstick, Serum, Blush"><button onclick="checkLoginAndSearch()">Search 🔍</button></div>
+<p id="searchResult" style="color:#ff4d8d;font-weight:700;font-size:13px;margin-top:8px;"></p>
+<p style="font-size:12px;color:#888;">🔒 Login is required to search, view details & buy</p>
+</div>
+
+<div class="section"><h2>🔥 Trending Makeup</h2><p class="sub">Login to view full details</p><div class="cards" id="homeProducts"></div></div>
+
+<div class="section" id="shop" style="background:#fff;"><h2>🛍️ Shop - All Products</h2><p class="sub">All Products with Price & Add to Cart</p>
+<div class="shop-bar"><button class="active" onclick="filterShop('all',this)">All</button><button onclick="filterShop('Makeup',this)">Makeup</button><button onclick="filterShop('Skincare',this)">Skincare</button><button onclick="filterShop('Eyes',this)">Eyes</button></div>
+<div class="cards" id="shopProducts"></div></div>
+
+<div class="cartbar" id="cartBox">🛒 Cart is Empty - Login and Add Products</div>
+<div style="text-align:center;margin-bottom:20px;"><button onclick="checkout()" style="background:#ff4d8d;color:#fff;border:none;padding:13px 30px;border-radius:25px;font-weight:700;cursor:pointer;font-size:16px;">Proceed to Checkout →</button></div>
+
+<!-- TRACK ORDER - 3 OPTIONS KE SAATH -->
+<div class="section" id="track"><div class="box"><h2>📦 Track Your Order</h2><p style="text-align:center;color:#888;font-size:13px;margin-bottom:14px;">Enter your Order ID to see live status</p><input id="trackInput" placeholder="Enter Order ID - e.g. BLUSH1234"><button onclick="trackOrder()">Track Order 🔍</button><div id="trackResult" style="margin-top:16px;"></div><p style="text-align:center;margin-top:10px;font-size:12px;color:#888;">Demo: Try <b>BLUSH1234</b></p></div></div>
+
+<!-- LOGIN - 3 OPTIONS -->
+<div class="section" id="login"><div class="box"><h2>Login to Blushverse 💖</h2>
+<p style="text-align:center;font-size:13px;color:#888;margin-bottom:14px;">Choose any 1 option to login</p>
+<button class="login-opt" onclick="loginWith('Google')">🔵 Continue with Google</button>
+<button class="login-opt" onclick="loginWith('Phone')">📱 Continue with Phone Number</button>
+<p style="text-align:center;margin:10px 0;color:#aaa;font-size:12px;">--- OR Login with Email ---</p>
+<input id="email" placeholder="Email Address"><input id="pass" type="password" placeholder="Password - 6+ characters"><button onclick="doLogin()">Login with Email ✨</button>
+<p id="loginMsg" style="text-align:center;margin-top:10px;font-size:13px;"></p>
+</div></div>
+
+<div class="modal" id="detailModal"><div class="modal-box"><span onclick="closeModal('detailModal')" style="position:absolute;right:15px;top:10px;cursor:pointer;font-size:22px;">✕</span><img id="mImg"><h3 id="mName" style="margin:10px 0;"></h3><p id="mDesc" style="color:#666;font-size:14px;"></p><p style="margin-top:10px;"><b id="mPrice" style="color:#ff4d8d;font-size:20px;"></b> <span id="mOld" style="color:#aaa;text-decoration:line-through;"></span></p><button onclick="buyFromModal()" style="margin-top:12px;padding:11px 22px;background:#222;color:#fff;border:none;border-radius:20px;cursor:pointer;">Buy Now 🛒</button></div></div>
+
+<div class="modal" id="confirmModal"><div class="modal-box"><div style="font-size:60px;">🎉</div><h2 style="color:#ff4d8d;margin:10px 0;">Order Confirmed!</h2><p style="color:#666;font-size:14px;">Thank you for shopping with Blushverse 💖</p><div style="background:#fff5f8;padding:16px;border-radius:15px;margin:16px 0;"><p>Order ID: <b id="confId" style="color:#ff4d8d;font-size:18px;"></b></p><p style="margin-top:6px;">Total Amount: <b id="confTotal"></b></p><p style="margin-top:6px;">Delivery: <b>3-5 Days</b></p><p style="margin-top:6px;">Payment: <b>Cash on Delivery</b></p></div><button onclick="closeConfirmAndTrack()" style="background:#ff4d8d;color:#fff;border:none;padding:12px 22px;border-radius:20px;cursor:pointer;font-weight:700;">Track My Order 📦</button><button onclick="closeModal('confirmModal')" style="background:#fff;border:1px solid #ddd;padding:12px 22px;border-radius:20px;cursor:pointer;margin-top:8px;width:100%;">Continue Shopping</button></div></div>
+
+<footer>Made with 💖 by Blushverse | © 2026</footer>
+
+<script>
+let products=[
+{id:1,name:"Velvet Matte Lipstick",cat:"Makeup",img:"https://images.unsplash.com/photo-1586495777744-4413f21062fa?w=600&q=80",price:499,old:899,desc:"Long lasting 12 hours, soft matte finish.",tag:"BEST SELLER"},
+{id:2,name:"Glow Vitamin C Serum",cat:"Skincare",img:"https://images.unsplash.com/photo-1620916566398-39f1143ab7be?w=600&q=80",price:799,old:1299,desc:"Glass skin effect. Removes dark spots.",tag:"NEW"},
+{id:3,name:"Blush Palette - 6 Shades",cat:"Makeup",img:"https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=600&q=80",price:999,old:1499,desc:"Natural pink glow. Easy to blend.",tag:"TRENDING"},
+{id:4,name:"Waterproof Mascara",cat:"Eyes",img:"https://images.unsplash.com/photo-1512496015851-a90fb38ba796?w=600&q=80",price:449,old:699,desc:"Volume + Length. Waterproof, no smudge.",tag:"HOT"},
+{id:5,name:"Rose Gold Highlighter",cat:"Makeup",img:"https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=600&q=80",price:599,old:999,desc:"Party glow, dewy finish.",tag:"PARTY"},
+{id:6,name:"Hydra Face Moisturizer",cat:"Skincare",img:"https://images.unsplash.com/photo-1571781926291-c477ebfd024b?w=600&q=80",price:399,old:599,desc:"For Dry + Oily skin. 24 hrs hydration.",tag:"DAILY"},
+{id:7,name:"Eyeshadow Palette",cat:"Eyes",img:"https://images.unsplash.com/photo-1487412947147-5cebf100ffc2?w=600&q=80",price:899,old:1399,desc:"18 colors - matte + shimmer.",tag:"PREMIUM"},
+{id:8,name:"Lip Gloss - Pink",cat:"Makeup",img:"https://images.unsplash.com/photo-1556228720-195a672e8a03?w=600&q=80",price:299,old:499,desc:"Non-sticky, high shine.",tag:"CUTE"}
+];
+let isLogged=false, cart=[], currentProduct=null, lastOrderId="BLUSH1234";
+function requireLogin(){ if(!isLogged){ document.getElementById('lockScreen').style.display='flex'; return false; } return true; }
+function goLogin(){ document.getElementById('lockScreen').style.display='none'; document.getElementById('login').scrollIntoView({behavior:'smooth'}); }
+function cardHTML(p,isHome){ return `<div class="card"><img src="${p.img}" onerror="this.src='https://images.unsplash.com/photo-1512496015851-a90fb38ba796?w=600&q=80'"><div class="cat">${p.tag} • ${p.cat}</div><h3>${p.name}</h3><p>${p.desc}</p><div class="price">₹${p.price} <span class="old">₹${p.old}</span></div>${isHome?`<button class="pink" onclick="viewDetails(${p.id})">View Details 🔍</button>`:`<button onclick="addToCart(${p.id})">Add to Cart 🛒</button><button class="pink" style="margin-top:8px;" onclick="viewDetails(${p.id})">View Details</button>`}</div>`; }
+function renderHome(list){ document.getElementById('homeProducts').innerHTML=list.slice(0,4).map(p=>cardHTML(p,true)).join(''); }
+function renderShop(list){ document.getElementById('shopProducts').innerHTML=list.map(p=>cardHTML(p,false)).join(''); }
+renderHome(products); renderShop(products);
+function checkLoginAndSearch(){ if(!requireLogin()) return; let q=document.getElementById('homeSearch').value.toLowerCase(); let f=products.filter(p=>p.name.toLowerCase().includes(q)||p.cat.toLowerCase().includes(q)); document.getElementById('searchResult').innerText=q?f.length+" products found":""; renderHome(f.length?f:products); }
+function filterShop(cat,btn){ if(!requireLogin()) return; document.querySelectorAll('.shop-bar button').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); renderShop(cat==='all'?products:products.filter(p=>p.cat===cat)); }
+function viewDetails(id){ if(!requireLogin()) return; let p=products.find(x=>x.id===id); currentProduct=p; document.getElementById('mImg').src=p.img; document.getElementById('mName').innerText=p.name; document.getElementById('mDesc').innerText=p.desc; document.getElementById('mPrice').innerText="₹"+p.price; document.getElementById('mOld').innerText="₹"+p.old; document.getElementById('detailModal').style.display='flex'; }
+function closeModal(id){ document.getElementById(id).style.display='none'; }
+function doLogin(){ let e=document.getElementById('email').value, p=document.getElementById('pass').value; if(!e.includes('@')||p.length<6){ document.getElementById('loginMsg').style.color='red'; document.getElementById('loginMsg').innerText='❌ Please enter valid Email and 6+ character Password'; return; } isLogged=true; document.getElementById('loginMsg').style.color='green'; document.getElementById('loginMsg').innerText='✅ Login Successful with Email! All features unlocked 💖'; document.getElementById('lockScreen').style.display='none'; }
+function loginWith(type){ isLogged=true; document.getElementById('loginMsg').style.color='green'; document.getElementById('loginMsg').innerText='✅ Login Successful with '+type+'! All features unlocked 💖'; document.getElementById('lockScreen').style.display='none'; alert('Logged in with '+type+' 💖 (Demo)'); }
+function addToCart(id){ if(!requireLogin()) return; let p=products.find(x=>x.id===id); cart.push(p); let total=cart.reduce((s,x)=>s+x.price,0); document.getElementById('cartCount').innerText=cart.length; document.getElementById('cartTotal').innerText=total; document.getElementById('cartBox').innerHTML="✅ Cart: "+cart.length+" items | Total ₹"+total; }
+function buyFromModal(){ closeModal('detailModal'); addToCart(currentProduct.id); }
+function checkout(){ if(!requireLogin()) return; if(cart.length===0){ alert("Your cart is empty. Please add products first."); return; } let total=cart.reduce((s,x)=>s+x.price,0); lastOrderId="BLUSH"+Math.floor(1000+Math.random()*9000); document.getElementById('confId').innerText=lastOrderId; document.getElementById('confTotal').innerText="₹"+total; document.getElementById('confirmModal').style.display='flex'; cart=[]; document.getElementById('cartCount').innerText=0; document.getElementById('cartTotal').innerText=0; document.getElementById('cartBox').innerHTML="🛒 Cart is Empty - Order Placed!"; }
+function closeConfirmAndTrack(){ closeModal('confirmModal'); document.getElementById('trackInput').value=lastOrderId; document.getElementById('track').scrollIntoView({behavior:'smooth'}); trackOrder(); }
+function trackOrder(){ let id=document.getElementById('trackInput').value.trim().toUpperCase(); let box=document.getElementById('trackResult'); if(!id){ box.innerHTML="<p style='color:red;text-align:center;'>Please enter Order ID</p>"; return; } box.innerHTML=`<div style="background:#f0fff0;padding:16px;border-radius:15px;"><p style="text-align:center;"><b>Order ID: ${id}</b> | <span style="color:green;">● Shipped</span></p><div class="track-step done">✅ <div><b>Order Confirmed</b><br><small>Your order has been placed</small></div></div><div class="track-step done">📦 <div><b>Packed</b><br><small>Packed in Blushverse warehouse</small></div></div><div class="track-step done">🚚 <div><b>Shipped - Out for Delivery</b><br><small>Your order is on the way</small></div></div><div class="track-step">🏠 <div><b>Delivered</b><br><small>Expected in 2 Days</small></div></div></div>`; }
+</script>
+</body>
+</html>
