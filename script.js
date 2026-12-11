@@ -422,7 +422,7 @@ function placeOrder() {
     items: cart.map((i) => `${i.name} (x${i.qty})`).join(", ")
   };
   localStorage.setItem("blush_orders", JSON.stringify(orders));
-  fetch("https://blushverse-backend.onrender.com/api/order", ...
+  fetch("https://blushverse-backend.onrender.com/api/order", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(orders[lastOrderId])}).catch(()=>{});
   document.getElementById("confId").innerText = lastOrderId;
   document.getElementById("confTotal").innerText = "₹" + total;
   document.getElementById("confPay").innerText = payMethod;
