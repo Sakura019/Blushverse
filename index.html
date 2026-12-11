@@ -8,15 +8,14 @@
 </head>
 <body>
 
-  
   <!-- NAVBAR -->
   <nav>
     <a href="#home" class="logo">Blush<span>verse</span> 💖</a>
     <div class="nav-links">
       <a href="#home">Home</a>
       <a href="#shop">Shop</a>
-      <a href="#track">Track Order 📦</a>
-      <a href="#login" id="navLoginLink">Login</a>
+      <button class="nav-btn" onclick="openTrackModal()">Track Order 📦</button>
+      <button class="nav-btn nav-login-btn" id="navLoginBtn" onclick="openLoginModal()">Login 💖</button>
       <button class="cart-pill" onclick="openCartModal()">
         🛒 <span id="cartCount">0</span> | ₹<span id="cartTotal">0</span>
       </button>
@@ -80,21 +79,10 @@
     </div>
   </div>
 
-  <!-- TRACK ORDER SECTION -->
-  <section class="section" id="track">
-    <div class="box">
-      <h2>📦 Track Your Order</h2>
-      <p class="box-sub">Enter your Order ID to see live delivery status</p>
-      <input id="trackInput" placeholder="Enter Order ID - e.g. BLUSH1234" onkeyup="if(event.key==='Enter') trackOrder()">
-      <button class="btn-full" onclick="trackOrder()">Track Order 🔍</button>
-      <div id="trackResult" class="track-result"></div>
-      <p class="demo-hint">Demo: Try <b onclick="fillDemoOrder()" style="cursor:pointer;color:#ff4d8d;text-decoration:underline;">BLUSH1234</b> or any order you just placed!</p>
-    </div>
-  </section>
-
-  <!-- LOGIN / ACCOUNT SECTION -->
-  <section class="section" id="login">
-    <div class="box" id="loginBoxContainer">
+  <!-- LOGIN POPUP MODAL -->
+  <div class="modal" id="loginModal">
+    <div class="modal-box" id="loginModalContent">
+      <span class="close-x" onclick="closeModal('loginModal')">✕</span>
       <h2>Login to Blushverse 💖</h2>
       <p class="box-sub">Choose any 1 option to unlock shopping</p>
       
@@ -108,7 +96,20 @@
       <button class="btn-full" onclick="doLogin()">Login with Email ✨</button>
       <p id="loginMsg" class="login-msg"></p>
     </div>
-  </section>
+  </div>
+
+  <!-- TRACK ORDER POPUP MODAL -->
+  <div class="modal" id="trackModal">
+    <div class="modal-box track-modal-box">
+      <span class="close-x" onclick="closeModal('trackModal')">✕</span>
+      <h2>📦 Track Your Order</h2>
+      <p class="box-sub">Enter your Order ID to see live delivery status</p>
+      <input id="trackInput" placeholder="Enter Order ID - e.g. BLUSH1234" onkeyup="if(event.key==='Enter') trackOrder()">
+      <button class="btn-full" onclick="trackOrder()">Track Order 🔍</button>
+      <div id="trackResult" class="track-result"></div>
+      <p class="demo-hint">Demo: Try <b onclick="fillDemoOrder()" style="cursor:pointer;color:#ff4d8d;text-decoration:underline;">BLUSH1234</b> or any order you just placed!</p>
+    </div>
+  </div>
 
   <!-- PRODUCT DETAIL MODAL -->
   <div class="modal" id="detailModal">
@@ -130,7 +131,7 @@
     </div>
   </div>
 
-  <!-- CART DRAWER / MODAL -->
+  <!-- CART MODAL -->
   <div class="modal" id="cartModal">
     <div class="modal-box cart-modal-box">
       <span class="close-x" onclick="closeModal('cartModal')">✕</span>
