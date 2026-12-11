@@ -123,6 +123,16 @@ function showToast(msg) {
   setTimeout(() => toast.classList.remove("show"), 2600);
 }
 
+// POPUP MODALS FOR LOGIN & TRACK ORDER
+function openLoginModal() {
+  updateAuthUI();
+  document.getElementById("loginModal").style.display = "flex";
+}
+
+function openTrackModal() {
+  document.getElementById("trackModal").style.display = "flex";
+}
+
 // AUTH CHECK & UI
 function requireLogin() {
   if (!userSession) {
@@ -134,20 +144,21 @@ function requireLogin() {
 
 function goLogin() {
   closeModal("lockScreen");
-  document.getElementById("login").scrollIntoView({ behavior: "smooth" });
+  openLoginModal();
 }
 
 function updateAuthUI() {
-  const navLink = document.getElementById("navLoginLink");
+  const navBtn = document.getElementById("navLoginBtn");
   const hint = document.getElementById("heroLockHint");
-  const loginBox = document.getElementById("loginBoxContainer");
+  const loginModalContent = document.getElementById("loginModalContent");
 
   if (userSession) {
-    navLink.innerText = `Hi, ${userSession.name} 💖`;
+    navBtn.innerText = `Hi, ${userSession.name} 💖`;
     hint.innerText = `✨ Logged in as ${userSession.name} — All features unlocked!`;
     hint.style.color = "#16a34a";
 
-    loginBox.innerHTML = `
+    loginModalContent.innerHTML = `
+      <span class="close-x" onclick="closeModal('loginModal')">✕</span>
       <div class="emoji-lg">💖</div>
       <h2>Welcome Back, ${userSession.name}!</h2>
       <p class="box-sub">Logged in via ${userSession.method}</p>
@@ -175,6 +186,7 @@ function doLogin() {
   userSession = { name: username, method: "Email" };
   localStorage.setItem("blush_user", JSON.stringify(userSession));
   closeModal("lockScreen");
+  closeModal("loginModal");
   updateAuthUI();
   updateCartUI();
   showToast(`✅ Welcome to Blushverse, ${username}! 💖`);
@@ -184,6 +196,7 @@ function loginWith(provider) {
   userSession = { name: "GlowQueen", method: provider };
   localStorage.setItem("blush_user", JSON.stringify(userSession));
   closeModal("lockScreen");
+  closeModal("loginModal");
   updateAuthUI();
   updateCartUI();
   showToast(`✅ Logged in with ${provider}! 💖`);
@@ -192,8 +205,9 @@ function loginWith(provider) {
 function logoutUser() {
   localStorage.removeItem("blush_user");
   userSession = null;
+  closeModal("loginModal");
   showToast("Logged out successfully 👋");
-  setTimeout(() => location.reload(), 600);
+  setTimeout(() => location.reload(), 500);
 }
 
 // RENDER PRODUCTS
@@ -398,7 +412,6 @@ function placeOrder() {
   const { total } = getCartTotals();
   lastOrderId = "BLUSH" + Math.floor(1000 + Math.random() * 9000);
 
-  // Save order in localStorage so tracking works dynamically!
   orders[lastOrderId] = {
     id: lastOrderId,
     status: "Order Confirmed & Preparing",
@@ -410,7 +423,6 @@ function placeOrder() {
   };
   localStorage.setItem("blush_orders", JSON.stringify(orders));
 
-  // Show confirmation
   document.getElementById("confId").innerText = lastOrderId;
   document.getElementById("confTotal").innerText = "₹" + total;
   document.getElementById("confPay").innerText = payMethod;
@@ -418,15 +430,14 @@ function placeOrder() {
   closeModal("checkoutModal");
   document.getElementById("confirmModal").style.display = "flex";
 
-  // Clear Cart
   cart = [];
   saveCart();
 }
 
 function closeConfirmAndTrack() {
   closeModal("confirmModal");
+  openTrackModal();
   document.getElementById("trackInput").value = lastOrderId;
-  document.getElementById("track").scrollIntoView({ behavior: "smooth" });
   trackOrder();
 }
 
