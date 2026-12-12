@@ -14,8 +14,9 @@
     <div class="nav-links">
       <a href="#home">Home</a>
       <a href="#shop">Shop</a>
-       <button class="nav-btn nav-login-btn" id="navLoginBtn" onclick="openLoginModal()">Login 💖</button>
-      <button class="nav-btn" onclick="openTrackModal()">Track Order 📦</button>
+      <button class="nav-btn" onclick="openWishlistModal()">❤️ Wishlist <span class="nav-count" id="wishCount">0</span></button>
+      <button class="nav-btn" onclick="openTrackModal()">Orders 📦</button>
+      <button class="nav-btn nav-login-btn" id="navLoginBtn" onclick="openLoginModal()">Login 💖</button>
       <button class="cart-pill" onclick="openCartModal()">
         🛒 <span id="cartCount">0</span> | ₹<span id="cartTotal">0</span>
       </button>
@@ -33,7 +34,7 @@
     </div>
   </div>
 
-  <!-- HERO SECTION -->
+  <!-- HERO -->
   <header class="hero" id="home">
     <span class="promo-badge">✨ FLAT 50% OFF ON BEST SELLERS</span>
     <h1>Welcome to <span>Blushverse</span> ✨</h1>
@@ -48,14 +49,39 @@
     <p class="lock-hint" id="heroLockHint">🔒 Login is required to search, view details & buy</p>
   </header>
 
-  <!-- TRENDING SECTION -->
+  <!-- TRENDING -->
   <section class="section">
     <h2>🔥 Trending Makeup</h2>
     <p class="sub">Our most-loved beauty essentials right now</p>
     <div class="cards" id="homeProducts"></div>
   </section>
-  
-<!-- QUICK CART BAR -->
+
+  <!-- SHOP -->
+  <section class="section shop-section" id="shop">
+    <h2>🛍️ Shop - All Products</h2>
+    <p class="sub">Filter by category, check shades & add to your beauty bag</p>
+
+    <div class="shop-bar">
+      <button class="active" onclick="filterShop('all', this)">All</button>
+      <button onclick="filterShop('Makeup', this)">Makeup</button>
+      <button onclick="filterShop('Skincare', this)">Skincare</button>
+      <button onclick="filterShop('Eyes', this)">Eyes</button>
+    </div>
+    <div class="shop-toolbar">
+      <span id="shopCount" class="shop-count"></span>
+      <select id="sortSelect" class="sort-select" onchange="changeSort(this.value)">
+        <option value="popular">Sort: Featured</option>
+        <option value="rating">Top Rated</option>
+        <option value="price_asc">Price: Low to High</option>
+        <option value="price_desc">Price: High to Low</option>
+        <option value="discount">Biggest Savings</option>
+      </select>
+    </div>
+
+    <div class="cards" id="shopProducts"></div>
+  </section>
+
+  <!-- QUICK CART BAR -->
   <div class="cartbar">
     <span id="cartBox">🛒 Cart is Empty — Login and Add Products</span>
     <div class="cartbar-actions">
@@ -64,51 +90,62 @@
     </div>
   </div>
 
-  <!-- SHOP ALL SECTION -->
-  <section class="section shop-section" id="shop">
-    <h2>🛍️ Shop - All Products</h2>
-    <p class="sub">Filter by category, check shades & add to your beauty bag</p>
-    
-    <div class="shop-bar">
-      <button class="active" onclick="filterShop('all', this)">All</button>
-      <button onclick="filterShop('Makeup', this)">Makeup</button>
-      <button onclick="filterShop('Skincare', this)">Skincare</button>
-      <button onclick="filterShop('Eyes', this)">Eyes</button>
-    </div>
-
-    <div class="cards" id="shopProducts"></div>
-  </section>
-
-  
-  <!-- LOGIN POPUP MODAL -->
+  <!-- LOGIN / ACCOUNT MODAL -->
   <div class="modal" id="loginModal">
-    <div class="modal-box" id="loginModalContent">
+    <div class="modal-box">
       <span class="close-x" onclick="closeModal('loginModal')">✕</span>
-      <h2>Login to Blushverse 💖</h2>
-      <p class="box-sub">Choose any 1 option to unlock shopping</p>
-      
-      <button class="login-opt" onclick="loginWith('Google')">🔵 Continue with Google</button>
-      <button class="login-opt" onclick="loginWith('Phone')">📱 Continue with Phone Number</button>
-      
-      <p class="divider">--- OR Login with Email ---</p>
-      
-      <input id="email" type="email" placeholder="Email Address (e.g. glow@blushverse.in)">
-      <input id="pass" type="password" placeholder="Password (6+ characters)">
-      <button class="btn-full" onclick="doLogin()">Login with Email ✨</button>
-      <p id="loginMsg" class="login-msg"></p>
+
+      <div id="authView">
+        <h2>Welcome to Blushverse 💖</h2>
+        <p class="box-sub">Login or create an account to unlock shopping</p>
+        <div class="tabs">
+          <button id="tabLogin" class="active" onclick="setAuthTab('login')">Login</button>
+          <button id="tabSignup" onclick="setAuthTab('signup')">Sign Up</button>
+        </div>
+        <input id="authName" type="text" placeholder="Your Name (optional)" style="display:none" autocomplete="name">
+        <input id="email" type="email" placeholder="Email Address (e.g. glow@gmail.com)" autocomplete="email">
+        <input id="pass" type="password" placeholder="Password (6+ characters)" autocomplete="current-password" onkeyup="if(event.key==='Enter') submitAuth()">
+        <button class="btn-full" id="authSubmit" onclick="submitAuth()">Login ✨</button>
+        <p id="loginMsg" class="login-msg"></p>
+      </div>
+
+      <div id="accountView" style="display:none">
+        <div class="emoji-lg">💖</div>
+        <h2 id="accHello">Hello!</h2>
+        <p class="box-sub" id="accEmail"></p>
+        <div class="confirm-card">
+          <p>Status: <b style="color:#16a34a;">● Active Member</b></p>
+          <p>Orders: <b id="accOrders">0</b> &nbsp;|&nbsp; Wishlist: <b id="accWish">0</b></p>
+        </div>
+        <input id="accName" placeholder="Full Name">
+        <input id="accPhone" placeholder="10-Digit Mobile Number" maxlength="10">
+        <input id="accAddress" placeholder="Default Delivery Address & Pincode">
+        <button class="btn-full" onclick="saveProfile()">Save Profile 💾</button>
+        <button class="btn-outline full-w" onclick="logoutUser()">Logout 🚪</button>
+      </div>
     </div>
   </div>
 
-  <!-- TRACK ORDER POPUP MODAL -->
+  <!-- ORDERS / TRACK MODAL -->
   <div class="modal" id="trackModal">
     <div class="modal-box track-modal-box">
       <span class="close-x" onclick="closeModal('trackModal')">✕</span>
       <h2>📦 Track Your Order</h2>
-      <p class="box-sub">Enter your Order ID to see live delivery status</p>
-      <input id="trackInput" placeholder="Enter Order ID - e.g. BLUSH1234" onkeyup="if(event.key==='Enter') trackOrder()">
+      <p class="box-sub">Enter an Order ID, or pick from your orders below</p>
+      <input id="trackInput" placeholder="Enter Order ID - e.g. BLUSH1235" onkeyup="if(event.key==='Enter') trackOrder()">
       <button class="btn-full" onclick="trackOrder()">Track Order 🔍</button>
       <div id="trackResult" class="track-result"></div>
-      <p class="demo-hint">Demo: Try <b onclick="fillDemoOrder()" style="cursor:pointer;color:#ff4d8d;text-decoration:underline;">BLUSH1234</b> or any order you just placed!</p>
+      <h3 class="orders-title">🧾 My Orders</h3>
+      <div id="ordersList" class="orders-list"></div>
+    </div>
+  </div>
+
+  <!-- WISHLIST MODAL -->
+  <div class="modal" id="wishModal">
+    <div class="modal-box cart-modal-box">
+      <span class="close-x" onclick="closeModal('wishModal')">✕</span>
+      <h2>❤️ My Wishlist</h2>
+      <div id="wishItemsList" class="cart-items-list"></div>
     </div>
   </div>
 
@@ -125,9 +162,26 @@
         <b id="mPrice"></b>
         <span id="mOld"></span>
       </p>
+      <p id="mStock" class="stock-note"></p>
       <div class="modal-btns">
-        <button class="btn-dark" onclick="buyFromModal()">Add to Cart 🛒</button>
-        <button class="btn-pink" onclick="instantBuyModal()">Buy Now ⚡</button>
+        <button class="btn-dark" id="mAddBtn" onclick="buyFromModal()">Add to Cart 🛒</button>
+        <button class="btn-pink" id="mBuyBtn" onclick="instantBuyModal()">Buy Now ⚡</button>
+      </div>
+
+      <div class="reviews">
+        <h4>⭐ Customer Reviews</h4>
+        <div id="reviewsList"></div>
+        <div class="review-form">
+          <select id="revRating" class="styled-select">
+            <option value="5">⭐⭐⭐⭐⭐ Loved it</option>
+            <option value="4">⭐⭐⭐⭐ Great</option>
+            <option value="3">⭐⭐⭐ Okay</option>
+            <option value="2">⭐⭐ Not great</option>
+            <option value="1">⭐ Poor</option>
+          </select>
+          <input id="revComment" placeholder="Write a short review (optional)" maxlength="500">
+          <button class="btn-outline full-w" onclick="submitReview()">Post Review ✍️</button>
+        </div>
       </div>
     </div>
   </div>
@@ -138,11 +192,20 @@
       <span class="close-x" onclick="closeModal('cartModal')">✕</span>
       <h2>👜 Your Beauty Bag</h2>
       <div id="cartItemsList" class="cart-items-list"></div>
+
+      <div class="coupon-row">
+        <input id="couponInput" placeholder="Have a coupon code?" onkeyup="if(event.key==='Enter') applyCoupon()">
+        <button class="btn-outline" onclick="applyCoupon()">Apply</button>
+      </div>
+      <div id="couponChips" class="coupon-chips"></div>
+
       <div class="cart-summary">
         <div class="summary-row"><span>Subtotal</span><b id="modalSubtotal">₹0</b></div>
-        <div class="summary-row"><span>Delivery</span><span style="color:#16a34a;font-weight:700;">FREE ✨</span></div>
+        <div class="summary-row" id="discountRow" style="display:none"><span id="discountLabel">Discount</span><b id="modalDiscount" style="color:#16a34a;">-₹0</b></div>
+        <div class="summary-row"><span>Delivery</span><span id="modalDelivery" style="color:#16a34a;font-weight:700;">FREE ✨</span></div>
         <div class="summary-row total-row"><span>Total</span><b id="modalGrandTotal">₹0</b></div>
       </div>
+      <p id="freeShipNote" class="free-ship-note"></p>
       <button class="btn-full" onclick="closeModal('cartModal'); openCheckoutModal();">Checkout Now →</button>
     </div>
   </div>
@@ -154,9 +217,9 @@
       <h2>✨ Express Checkout</h2>
       <p class="box-sub">Enter delivery details to place your order</p>
       <input id="custName" placeholder="Full Name">
-      <input id="custPhone" placeholder="10-Digit Mobile Number" maxlength="10">
+      <input id="custPhone" placeholder="10-Digit Mobile Number" maxlength="10" inputmode="numeric">
       <input id="custAddress" placeholder="Full Delivery Address & Pincode">
-      
+
       <select id="payMethod" class="styled-select">
         <option value="Cash on Delivery">💵 Cash on Delivery (COD)</option>
         <option value="UPI (GPay / PhonePe / Paytm)">📲 UPI (GPay / PhonePe / Paytm)</option>
@@ -165,8 +228,9 @@
 
       <div class="checkout-total-pill">
         Payable Amount: <b id="checkoutPayable">₹0</b>
+        <small id="checkoutSaving"></small>
       </div>
-      <button class="btn-full" onclick="placeOrder()">Confirm & Place Order 💖</button>
+      <button class="btn-full" id="placeBtn" onclick="placeOrder()">Confirm & Place Order 💖</button>
     </div>
   </div>
 
@@ -187,7 +251,7 @@
     </div>
   </div>
 
-  <!-- TOAST NOTIFICATION -->
+  <!-- TOAST -->
   <div id="toast" class="toast"></div>
 
   <footer>Made with 💖 by Blushverse | © 2026</footer>
