@@ -884,3 +884,236 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* =====================================================================
+   THEME VARIABLES, COLORFUL SEARCH BAR & DARK MODE
+   ===================================================================== */
+:root {
+  --text-soft: #555;
+  --search-bg: #fff;
+  --search-text: #222;
+  color-scheme: light;
+}
+
+/* ---------- Theme toggle button ---------- */
+.theme-toggle {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1.5px solid #ffd6e5;
+  background: #fff5f8;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.3s, background 0.2s, border-color 0.2s;
+}
+.theme-toggle:hover {
+  transform: rotate(20deg) scale(1.1);
+  border-color: #ff4d8d;
+  background: #ffe6ef;
+}
+
+/* ---------- Colorful, glowing search bar ---------- */
+.search-box {
+  position: relative;
+  border: 3px solid transparent;
+  background:
+    linear-gradient(var(--search-bg), var(--search-bg)) padding-box,
+    linear-gradient(90deg, #ff4d8d, #ff9a3c, #ffd93d, #3ddc97, #38bdf8, #a855f7, #ff4d8d) border-box;
+  background-size: 100% 100%, 300% 100%;
+  animation: bvRainbowBorder 4s linear infinite, bvGlowBlink 1.8s ease-in-out infinite;
+}
+.search-box input {
+  background: transparent;
+  color: var(--search-text);
+}
+.search-box input::placeholder {
+  color: #b08a9b;
+}
+.search-box:focus-within {
+  animation: bvRainbowBorder 2s linear infinite, bvGlowBlink 1s ease-in-out infinite;
+}
+.search-box button {
+  background: linear-gradient(135deg, #ff4d8d, #a855f7, #38bdf8);
+  background-size: 200% 200%;
+  animation: bvBtnShift 3s ease infinite;
+}
+.search-box button:hover {
+  background: linear-gradient(135deg, #e63977, #9333ea, #0ea5e9);
+}
+
+@keyframes bvRainbowBorder {
+  to { background-position: 0 0, 300% 0; }
+}
+@keyframes bvGlowBlink {
+  0%, 100% {
+    box-shadow: 0 0 6px rgba(255, 77, 141, 0.35), 0 0 14px rgba(168, 85, 247, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 16px rgba(255, 77, 141, 0.85), 0 0 34px rgba(56, 189, 248, 0.6), 0 0 52px rgba(168, 85, 247, 0.45);
+  }
+}
+@keyframes bvBtnShift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+/* ---------- Smooth theme change ---------- */
+body, nav, .card, .modal-box, .lock-box, .cartbar, .shop-section, .nav-btn,
+.cart-pill, .shop-bar button, .sort-select, .confirm-card, .cart-summary {
+  transition: background-color 0.3s, color 0.3s, border-color 0.3s, box-shadow 0.3s, transform 0.2s;
+}
+
+/* =====================================================================
+   DARK MODE
+   ===================================================================== */
+[data-theme="dark"] {
+  --text-soft: #c9b3be;
+  --search-bg: #25131d;
+  --search-text: #f5e9ef;
+  color-scheme: dark;
+}
+
+[data-theme="dark"] body { background: #14090f; color: #f3e8ee; }
+
+/* navbar */
+[data-theme="dark"] nav { background: #1d0f17; box-shadow: 0 2px 14px rgba(0, 0, 0, 0.5); }
+[data-theme="dark"] nav a { color: #d8c5ce; }
+[data-theme="dark"] nav a:hover { color: #ff7aa9; }
+[data-theme="dark"] .logo { color: #ff6aa2; }
+[data-theme="dark"] .logo span { color: #ffb3cf; }
+[data-theme="dark"] .nav-btn { background: #2a1822; color: #e8d6df; border-color: #4a2a3b; }
+[data-theme="dark"] .nav-btn:hover { background: #3a2030; color: #ff7aa9; border-color: #ff4d8d; }
+[data-theme="dark"] .nav-login-btn { background: #ff4d8d; color: #fff; border-color: #ff4d8d; }
+[data-theme="dark"] .nav-login-btn:hover { background: #e63977; color: #fff; }
+[data-theme="dark"] .cart-pill { background: #3a1a2b; color: #ff8db8; border-color: #5c2b44; }
+[data-theme="dark"] .cart-pill:hover { background: #4a2237; }
+[data-theme="dark"] .theme-toggle { background: #2a1822; border-color: #4a2a3b; }
+[data-theme="dark"] .theme-toggle:hover { background: #3a2030; border-color: #ff4d8d; }
+
+/* hero */
+[data-theme="dark"] .promo-badge { background: #3a1a2b; color: #ff8db8; }
+[data-theme="dark"] .hero h1 span { color: #ff6aa2; }
+[data-theme="dark"] .hero-sub { color: #bfa8b4; }
+[data-theme="dark"] .search-box input::placeholder { color: #8f7482; }
+[data-theme="dark"] .search-feedback { color: #ff8db8; }
+[data-theme="dark"] .lock-hint { color: #a58d99; }
+[data-theme="dark"] .search-box { animation-name: bvRainbowBorder, bvGlowBlinkDark; }
+[data-theme="dark"] .search-box:focus-within { animation-name: bvRainbowBorder, bvGlowBlinkDark; }
+@keyframes bvGlowBlinkDark {
+  0%, 100% {
+    box-shadow: 0 0 8px rgba(255, 77, 141, 0.45), 0 0 18px rgba(168, 85, 247, 0.3);
+  }
+  50% {
+    box-shadow: 0 0 20px rgba(255, 77, 141, 0.95), 0 0 40px rgba(56, 189, 248, 0.7), 0 0 60px rgba(168, 85, 247, 0.55);
+  }
+}
+
+/* sections & cards */
+[data-theme="dark"] .shop-section { background: #1a0d14; }
+[data-theme="dark"] .section h2 { color: #f7ecf1; }
+[data-theme="dark"] .sub,
+[data-theme="dark"] .box-sub,
+[data-theme="dark"] .shop-count,
+[data-theme="dark"] .empty-state,
+[data-theme="dark"] .muted { color: #a58d99; }
+[data-theme="dark"] .card { background: #25131d; border-color: #3d2232; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); }
+[data-theme="dark"] .card:hover { box-shadow: 0 12px 28px rgba(255, 77, 141, 0.22); }
+[data-theme="dark"] .card h3 { color: #f7ecf1; }
+[data-theme="dark"] .card p { color: #b9a3ae; }
+[data-theme="dark"] .cat,
+[data-theme="dark"] .price { color: #ff7aa9; }
+[data-theme="dark"] .old { color: #8f7482; }
+[data-theme="dark"] .card button { background: #3d2232; color: #fff; }
+[data-theme="dark"] .card button.pink { background: #ff4d8d; }
+[data-theme="dark"] .wish-btn { background: #3d2232 !important; }
+[data-theme="dark"] .card.skeleton {
+  background: linear-gradient(100deg, #25131d 30%, #3a2030 50%, #25131d 70%);
+  background-size: 200% 100%;
+}
+
+/* filters & toolbar */
+[data-theme="dark"] .shop-bar button { background: #25131d; color: #d8c5ce; border-color: #4a2a3b; }
+[data-theme="dark"] .shop-bar button.active,
+[data-theme="dark"] .shop-bar button:hover { background: #ff4d8d; color: #fff; border-color: #ff4d8d; }
+[data-theme="dark"] .sort-select { background: #25131d; color: #e8d6df; border-color: #4a2a3b; }
+
+/* cart bar & buttons */
+[data-theme="dark"] .cartbar { background: #1d0f17; border-color: #3d2232; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); }
+[data-theme="dark"] .btn-outline { background: transparent; color: #ff7aa9; border-color: #ff4d8d; }
+[data-theme="dark"] .btn-outline:hover { background: rgba(255, 77, 141, 0.15); }
+[data-theme="dark"] .btn-dark { background: #3d2232; color: #fff; }
+
+/* modals */
+[data-theme="dark"] .lock,
+[data-theme="dark"] .modal { background: rgba(0, 0, 0, 0.72); }
+[data-theme="dark"] .lock-box,
+[data-theme="dark"] .modal-box { background: #1f1119; color: #f3e8ee; box-shadow: 0 15px 50px rgba(0, 0, 0, 0.7); border: 1px solid #3d2232; }
+[data-theme="dark"] .modal-box h2 { color: #ff7aa9; }
+[data-theme="dark"] .lock-box p { color: #b9a3ae; }
+[data-theme="dark"] .cancel-link { color: #8f7482 !important; }
+[data-theme="dark"] .close-x { color: #b9a3ae; }
+[data-theme="dark"] .modal-tag { background: #3a1a2b; color: #ff8db8; }
+[data-theme="dark"] .modal-desc { color: #c9b3be; }
+[data-theme="dark"] .modal-price-row b { color: #ff7aa9; }
+[data-theme="dark"] .modal-price-row span { color: #8f7482; }
+
+/* form fields */
+[data-theme="dark"] .modal-box input,
+[data-theme="dark"] .styled-select {
+  background: #2a1822;
+  color: #f5e9ef;
+  border-color: #4a2a3b;
+}
+[data-theme="dark"] .modal-box input::placeholder { color: #8f7482; }
+[data-theme="dark"] .modal-box input:focus { background: #33202c; border-color: #ff4d8d; }
+[data-theme="dark"] .login-opt { background: #2a1822; color: #f3e8ee; border-color: #4a2a3b; }
+[data-theme="dark"] .login-opt:hover { background: #3a2030; border-color: #ff4d8d; }
+[data-theme="dark"] .divider,
+[data-theme="dark"] .demo-hint { color: #8f7482; }
+[data-theme="dark"] .tabs { background: #2a1822; }
+[data-theme="dark"] .tabs button { color: #b9a3ae; }
+[data-theme="dark"] .tabs button.active { background: #ff4d8d; color: #fff; }
+
+/* cart / summary / checkout */
+[data-theme="dark"] .cart-item { border-bottom-color: #3d2232; }
+[data-theme="dark"] .cart-item-info span { color: #ff7aa9; }
+[data-theme="dark"] .qty-controls button { background: #2a1822; color: #ff7aa9; border-color: #5c2b44; }
+[data-theme="dark"] .cart-summary,
+[data-theme="dark"] .checkout-total-pill,
+[data-theme="dark"] .confirm-card { background: #2a1822; }
+[data-theme="dark"] .total-row { border-top-color: #5c2b44; color: #ff7aa9; }
+[data-theme="dark"] .checkout-total-pill { color: #ff8db8; }
+[data-theme="dark"] .highlight-pink { color: #ff7aa9; }
+[data-theme="dark"] .chip { background: #2a1822; color: #ff8db8; }
+[data-theme="dark"] .chip:hover { background: #3a2030; }
+
+/* reviews */
+[data-theme="dark"] .reviews { border-top-color: #5c2b44; }
+[data-theme="dark"] .reviews h4 { color: #ff7aa9; }
+[data-theme="dark"] .review { background: #2a1822; }
+[data-theme="dark"] .review p { color: #c9b3be; }
+
+/* orders & tracking */
+[data-theme="dark"] .orders-title { color: #f3e8ee; }
+[data-theme="dark"] .track-card { background: #14281b; border-color: #1f5133; }
+[data-theme="dark"] .track-card.is-cancelled { background: #2e1416; border-color: #6b2227; }
+[data-theme="dark"] .track-step { background: #25131d; }
+[data-theme="dark"] .track-step.done { background: #153222; }
+[data-theme="dark"] .track-step.cancelled { background: #3b1a1d; }
+[data-theme="dark"] .tc-meta { color: #c9b3be; }
+
+/* toast & footer */
+[data-theme="dark"] .toast { background: #ff4d8d; color: #fff; }
+[data-theme="dark"] footer { color: #8f7482; }
+[data-theme="dark"] button:focus-visible,
+[data-theme="dark"] input:focus-visible,
+[data-theme="dark"] select:focus-visible { outline-color: #ff8db8; }
+
+/* respect reduced-motion for the new glow effects too */
+@media (prefers-reduced-motion: reduce) {
+  .search-box { box-shadow: 0 0 14px rgba(255, 77, 141, 0.5); }
+}
