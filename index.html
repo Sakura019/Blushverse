@@ -4,6 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Blushverse - Your Beauty World 💖</title>
+  <script>
+    /* apply saved / system theme before first paint */
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem("bv_theme"); } catch (e) {}
+      if (!t) t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -14,6 +23,7 @@
     <div class="nav-links">
       <a href="#bvHome">Home</a>
       <a href="#bvShop">Shop</a>
+      <button class="theme-toggle" id="bvThemeToggle" onclick="toggleTheme()" aria-label="Switch to dark mode" title="Toggle dark / light mode">🌙</button>
       <button class="nav-btn" onclick="openWishlistModal()">❤️ Wishlist <span class="nav-count" id="bvWishCount">0</span></button>
       <button class="nav-btn" onclick="openTrackModal()">Orders 📦</button>
       <button class="nav-btn nav-login-btn" id="bvNavLoginBtn" onclick="openLoginModal()">Login 💖</button>
