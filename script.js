@@ -1,7 +1,7 @@
 const CONFIG = {
   // Connected to your Supabase project (calls the "api" edge function)
   API_URL: "https://udaksxgjcsvbpkcgyiid.supabase.co/functions/v1/blushverse-api",
-  LOCK_BROWSING: true // true = login needed to search / view details (like your original design)
+  LOCK_BROWSING: false // false = anyone can search, filter & sort; login is only needed to buy. (true = lock them)
 };
 
 const FALLBACK_IMG = "https://images.unsplash.com/photo-1512496015851-a90fb38ba796?w=600&q=80";
@@ -201,7 +201,7 @@ function updateAuthUI() {
     $("bvAccWish").innerText = state.wishlist.size;
   } else {
     $("bvNavLoginBtn").innerText = "Login 💖";
-    hint.innerText = "🔒 Login is required to search & buy — product details are open to everyone";
+    hint.innerText = "🔒 Login is required to add to cart & buy — search and details are open to everyone";
     hint.style.color = "";
   }
 }
