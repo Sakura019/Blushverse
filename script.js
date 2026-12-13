@@ -201,7 +201,7 @@ function updateAuthUI() {
     $("bvAccWish").innerText = state.wishlist.size;
   } else {
     $("bvNavLoginBtn").innerText = "Login 💖";
-    hint.innerText = "🔒 Login is required to search, view details & buy";
+    hint.innerText = "🔒 Login is required to search & buy — product details are open to everyone";
     hint.style.color = "";
   }
 }
@@ -308,7 +308,7 @@ async function changeSort(v) {
 
 // ---------- PRODUCT DETAILS + REVIEWS ----------
 async function viewDetails(id) {
-  if (CONFIG.LOCK_BROWSING && !requireLogin()) return;
+  // details are public: no login needed to look at a product
   const p = state.byId.get(id);
   if (!p) return;
   state.current = p;
@@ -345,7 +345,8 @@ function renderReviews(d) {
 }
 
 async function submitReview() {
-  if (!requireLogin() || !state.current) return;
+  if (!state.session) { closeModal("bvDetailModal"); requireLogin(); return; }
+  if (!state.current) return;
   try {
     const d = await api("review_add", {
       product_id: state.current.id, rating: $("bvRevRating").value, comment: $("bvRevComment").value
