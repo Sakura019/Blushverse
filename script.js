@@ -483,7 +483,7 @@ function renderCartModal() {
   $("bvModalSubtotal").innerText = money(totals.subtotal);
   $("bvModalGrandTotal").innerText = money(totals.total);
   $("bvModalDelivery").innerText = totals.delivery_fee ? money(totals.delivery_fee) : "FREE ✨";
-  $("bvModalDelivery").style.color = totals.delivery_fee ? "#555" : "#16a34a";
+  $("bvModalDelivery").style.color = totals.delivery_fee ? "var(--text-soft)" : "#16a34a";
   $("bvDiscountRow").style.display = totals.discount ? "flex" : "none";
   $("bvDiscountLabel").innerHTML = `Coupon <b>${esc(totals.coupon)}</b> <a href="#" onclick="removeCoupon();return false;" style="color:#dc2626;font-size:12px;">remove</a>`;
   $("bvModalDiscount").innerText = "-" + money(totals.discount);
@@ -639,4 +639,29 @@ async function advanceOrder(id) {
     showToast(`📦 ${r.status}`);
     await afterOrderChange();
   } catch { /* toast shown */ }
+}
+
+
+// ---------- THEME (light / dark) ----------
+function applyTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  const btn = $("bvThemeToggle");
+  if (btn) {
+    const dark = theme === "dark";
+    btn.textContent = dark ? "☀️" : "🌙";
+    btn.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+  }
+}
+function toggleTheme() {
+  const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  applyTheme(next);
+  try { localStorage.setItem("bv_theme", next); } catch { /* storage blocked */ }
+  showToast(next === "dark" ? "Dark mode on 🌙" : "Light mode on ☀️");
+}
+window.addEventListener("DOMContentLoaded", () => applyTheme(document.documentElement.getAttribute("data-theme") || "light"));
+// follow system changes only if the user never picked a theme manually
+if (window.matchMedia) {
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
+    if (!localStorage.getItem("bv_theme")) applyTheme(e.matches ? "dark" : "light");
+  });
 }
