@@ -1,8 +1,6 @@
-
-
 const CONFIG = {
   // Connected to your Supabase project (calls the "api" edge function)
-  API_URL: "https://vixninanoadzvwurimnm.supabase.co/functions/v1/api",
+  API_URL: "https://vixninanoadzvwurimnm.supabase.co/functions/v1/blushverse-api",
   LOCK_BROWSING: true // true = login needed to search / view details (like your original design)
 };
 
@@ -97,8 +95,8 @@ window.addEventListener("DOMContentLoaded", async () => {
 
   updateAuthUI();
   updateCartUI();
-  renderSkeleton("homeProducts", 4);
-  renderSkeleton("shopProducts", 8);
+  renderSkeleton("bvHomeProducts", 4);
+  renderSkeleton("bvShopProducts", 8);
 
   if (state.session) await hydrateUser();
   await Promise.all([loadHome(), loadShop()]);
@@ -117,7 +115,7 @@ async function hydrateUser() {
 // ---------- toast & modals ----------
 let toastTimer;
 function showToast(msg) {
-  const t = $("toast");
+  const t = $("bvToast");
   t.innerText = msg;
   t.classList.add("show");
   clearTimeout(toastTimer);
@@ -127,44 +125,44 @@ function openModal(id) { $(id).style.display = "flex"; }
 function closeModal(id) { $(id).style.display = "none"; }
 
 function requireLogin() {
-  if (!state.session) { openModal("lockScreen"); return false; }
+  if (!state.session) { openModal("bvLockScreen"); return false; }
   return true;
 }
-function goLogin() { closeModal("lockScreen"); openLoginModal(); }
+function goLogin() { closeModal("bvLockScreen"); openLoginModal(); }
 
 // ---------- AUTH ----------
-function openLoginModal() { updateAuthUI(); openModal("loginModal"); }
+function openLoginModal() { updateAuthUI(); openModal("bvLoginModal"); }
 
 function setAuthTab(mode) {
   state.authMode = mode;
-  $("tabLogin").classList.toggle("active", mode === "login");
-  $("tabSignup").classList.toggle("active", mode === "signup");
-  $("authName").style.display = mode === "signup" ? "block" : "none";
-  $("authSubmit").innerText = mode === "signup" ? "Create Account 🎀" : "Login ✨";
-  $("pass").autocomplete = mode === "signup" ? "new-password" : "current-password";
-  $("loginMsg").innerText = "";
+  $("bvTabLogin").classList.toggle("active", mode === "login");
+  $("bvTabSignup").classList.toggle("active", mode === "signup");
+  $("bvAuthName").style.display = mode === "signup" ? "block" : "none";
+  $("bvAuthSubmit").innerText = mode === "signup" ? "Create Account 🎀" : "Login ✨";
+  $("bvPass").autocomplete = mode === "signup" ? "new-password" : "current-password";
+  $("bvLoginMsg").innerText = "";
 }
 
 async function submitAuth() {
-  const email = $("email").value.trim();
-  const password = $("pass").value;
-  const msg = $("loginMsg");
+  const email = $("bvEmail").value.trim();
+  const password = $("bvPass").value;
+  const msg = $("bvLoginMsg");
   msg.style.color = "#dc2626";
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || password.length < 6) {
     msg.innerText = "❌ Enter a valid email and a 6+ character password";
     return;
   }
-  const btn = $("authSubmit");
+  const btn = $("bvAuthSubmit");
   btn.disabled = true;
   msg.innerText = "";
   try {
     const action = state.authMode === "signup" ? "register" : "login";
-    const d = await api(action, { email, password, name: $("authName").value.trim() }, { silent: true });
+    const d = await api(action, { email, password, name: $("bvAuthName").value.trim() }, { silent: true });
     saveSession(d.session, d.user);
-    $("pass").value = "";
-    closeModal("lockScreen");
-    closeModal("loginModal");
+    $("bvPass").value = "";
+    closeModal("bvLockScreen");
+    closeModal("bvLoginModal");
     await hydrateUser();
     showToast(`✅ Welcome to Blushverse, ${d.user.name}! 💖`);
     refreshCards();
@@ -176,7 +174,7 @@ async function submitAuth() {
 async function logoutUser() {
   try { await api("logout", {}, { silent: true }); } catch { /* ignore */ }
   clearSession();
-  closeModal("loginModal");
+  closeModal("bvLoginModal");
   updateAuthUI();
   updateCartUI();
   refreshCards();
@@ -185,24 +183,24 @@ async function logoutUser() {
 
 function updateAuthUI() {
   const u = state.user;
-  const hint = $("heroLockHint");
-  $("authView").style.display = u ? "none" : "block";
-  $("accountView").style.display = u ? "block" : "none";
-  $("wishCount").innerText = state.wishlist.size;
+  const hint = $("bvHeroLockHint");
+  $("bvAuthView").style.display = u ? "none" : "block";
+  $("bvAccountView").style.display = u ? "block" : "none";
+  $("bvWishCount").innerText = state.wishlist.size;
 
   if (u) {
-    $("navLoginBtn").innerText = `Hi, ${u.name} 💖`;
+    $("bvNavLoginBtn").innerText = `Hi, ${u.name} 💖`;
     hint.innerText = `✨ Logged in as ${u.name} — All features unlocked!`;
     hint.style.color = "#16a34a";
-    $("accHello").innerText = `Welcome Back, ${u.name}!`;
-    $("accEmail").innerText = u.email;
-    $("accName").value = state.profile.name ?? u.name ?? "";
-    $("accPhone").value = state.profile.phone ?? "";
-    $("accAddress").value = state.profile.address ?? "";
-    $("accOrders").innerText = state.stats?.orders ?? 0;
-    $("accWish").innerText = state.wishlist.size;
+    $("bvAccHello").innerText = `Welcome Back, ${u.name}!`;
+    $("bvAccEmail").innerText = u.email;
+    $("bvAccName").value = state.profile.name ?? u.name ?? "";
+    $("bvAccPhone").value = state.profile.phone ?? "";
+    $("bvAccAddress").value = state.profile.address ?? "";
+    $("bvAccOrders").innerText = state.stats?.orders ?? 0;
+    $("bvAccWish").innerText = state.wishlist.size;
   } else {
-    $("navLoginBtn").innerText = "Login 💖";
+    $("bvNavLoginBtn").innerText = "Login 💖";
     hint.innerText = "🔒 Login is required to search, view details & buy";
     hint.style.color = "";
   }
@@ -211,7 +209,7 @@ function updateAuthUI() {
 async function saveProfile() {
   try {
     const p = await api("update_profile", {
-      name: $("accName").value, phone: $("accPhone").value, address: $("accAddress").value
+      name: $("bvAccName").value, phone: $("bvAccPhone").value, address: $("bvAccAddress").value
     });
     state.profile = { ...state.profile, ...p };
     state.user.name = p.name;
@@ -261,8 +259,8 @@ async function loadHome() {
     const list = await api("products", { sort: "rating", limit: 4 }, { silent: true });
     remember(list);
     state.home = list;
-    $("homeProducts").innerHTML = list.map((p) => cardHTML(p, true)).join("");
-  } catch { $("homeProducts").innerHTML = emptyState("Couldn't load products. Check API_URL in script.js 💔"); }
+    $("bvHomeProducts").innerHTML = list.map((p) => cardHTML(p, true)).join("");
+  } catch { $("bvHomeProducts").innerHTML = emptyState("Couldn't load products. Check API_URL in script.js 💔"); }
 }
 
 async function loadShop() {
@@ -270,28 +268,28 @@ async function loadShop() {
     const list = await api("products", { category: state.category, sort: state.sort, search: state.query }, { silent: true });
     remember(list);
     state.shop = list;
-    $("shopProducts").innerHTML = list.length
+    $("bvShopProducts").innerHTML = list.length
       ? list.map((p) => cardHTML(p, false)).join("")
       : emptyState(`No products found${state.query ? ` for "${esc(state.query)}"` : ""} 💔`);
-    $("shopCount").innerText = `${list.length} product(s)`;
-    $("searchResult").innerText = state.query ? `${list.length} product(s) found for "${state.query}"` : "";
-  } catch { $("shopProducts").innerHTML = emptyState("Couldn't load products. Check API_URL in script.js 💔"); }
+    $("bvShopCount").innerText = `${list.length} product(s)`;
+    $("bvSearchResult").innerText = state.query ? `${list.length} product(s) found for "${state.query}"` : "";
+  } catch { $("bvShopProducts").innerHTML = emptyState("Couldn't load products. Check API_URL in script.js 💔"); }
 }
 
 function refreshCards() {
-  if (state.home) $("homeProducts").innerHTML = state.home.map((p) => cardHTML(p, true)).join("");
-  if (state.shop) $("shopProducts").innerHTML = state.shop.length
-    ? state.shop.map((p) => cardHTML(p, false)).join("") : $("shopProducts").innerHTML;
+  if (state.home) $("bvHomeProducts").innerHTML = state.home.map((p) => cardHTML(p, true)).join("");
+  if (state.shop) $("bvShopProducts").innerHTML = state.shop.length
+    ? state.shop.map((p) => cardHTML(p, false)).join("") : $("bvShopProducts").innerHTML;
 }
 
 async function checkLoginAndSearch() {
   if (CONFIG.LOCK_BROWSING && !requireLogin()) return;
-  state.query = $("homeSearch").value.trim();
+  state.query = $("bvHomeSearch").value.trim();
   state.category = "all";
   document.querySelectorAll(".shop-bar button").forEach((b, i) => b.classList.toggle("active", i === 0));
-  renderSkeleton("shopProducts", 4);
+  renderSkeleton("bvShopProducts", 4);
   await loadShop();
-  $("shop").scrollIntoView({ behavior: "smooth" });
+  $("bvShop").scrollIntoView({ behavior: "smooth" });
 }
 
 async function filterShop(cat, btn) {
@@ -303,7 +301,7 @@ async function filterShop(cat, btn) {
 }
 
 async function changeSort(v) {
-  if (CONFIG.LOCK_BROWSING && !requireLogin()) { $("sortSelect").value = state.sort; return; }
+  if (CONFIG.LOCK_BROWSING && !requireLogin()) { $("bvSortSelect").value = state.sort; return; }
   state.sort = v;
   await loadShop();
 }
@@ -314,30 +312,30 @@ async function viewDetails(id) {
   const p = state.byId.get(id);
   if (!p) return;
   state.current = p;
-  $("mImg").src = p.image_url;
-  $("mTag").innerText = `${p.tag} • ${p.category}`;
-  $("mName").innerText = p.name;
-  $("mRating").innerText = ratingText(p);
-  $("mDesc").innerText = p.description;
-  $("mPrice").innerText = money(p.price);
-  $("mOld").innerText = money(p.mrp);
-  $("mStock").innerText = p.stock < 1 ? "Out of stock" : p.stock <= 10 ? `Only ${p.stock} left!` : "In stock ✅";
-  $("mAddBtn").disabled = $("mBuyBtn").disabled = p.stock < 1;
-  $("reviewsList").innerHTML = `<p class="muted">Loading reviews…</p>`;
-  $("revComment").value = "";
-  openModal("detailModal");
+  $("bvMImg").src = p.image_url;
+  $("bvMTag").innerText = `${p.tag} • ${p.category}`;
+  $("bvMName").innerText = p.name;
+  $("bvMRating").innerText = ratingText(p);
+  $("bvMDesc").innerText = p.description;
+  $("bvMPrice").innerText = money(p.price);
+  $("bvMOld").innerText = money(p.mrp);
+  $("bvMStock").innerText = p.stock < 1 ? "Out of stock" : p.stock <= 10 ? `Only ${p.stock} left!` : "In stock ✅";
+  $("bvMAddBtn").disabled = $("bvMBuyBtn").disabled = p.stock < 1;
+  $("bvReviewsList").innerHTML = `<p class="muted">Loading reviews…</p>`;
+  $("bvRevComment").value = "";
+  openModal("bvDetailModal");
   try {
     renderReviews(await api("product", { id }, { silent: true }));
-  } catch { $("reviewsList").innerHTML = `<p class="muted">Couldn't load reviews.</p>`; }
+  } catch { $("bvReviewsList").innerHTML = `<p class="muted">Couldn't load reviews.</p>`; }
 }
 
 function renderReviews(d) {
   state.byId.set(d.product.id, d.product);
   if (state.current?.id === d.product.id) {
     state.current = d.product;
-    $("mRating").innerText = ratingText(d.product);
+    $("bvMRating").innerText = ratingText(d.product);
   }
-  $("reviewsList").innerHTML = d.reviews.length
+  $("bvReviewsList").innerHTML = d.reviews.length
     ? d.reviews.map((r) => `
         <div class="review">
           <b>${esc(r.profiles?.name || "Customer")}</b> <span class="stars">${"⭐".repeat(r.rating)}</span>
@@ -350,18 +348,18 @@ async function submitReview() {
   if (!requireLogin() || !state.current) return;
   try {
     const d = await api("review_add", {
-      product_id: state.current.id, rating: $("revRating").value, comment: $("revComment").value
+      product_id: state.current.id, rating: $("bvRevRating").value, comment: $("bvRevComment").value
     });
     renderReviews(d);
-    $("revComment").value = "";
+    $("bvRevComment").value = "";
     showToast("⭐ Thanks for your review!");
     loadHome(); loadShop();
   } catch { /* toast shown */ }
 }
 
-function buyFromModal() { closeModal("detailModal"); addToCart(state.current.id); }
+function buyFromModal() { closeModal("bvDetailModal"); addToCart(state.current.id); }
 async function instantBuyModal() {
-  closeModal("detailModal");
+  closeModal("bvDetailModal");
   if (await addToCart(state.current.id, true)) openCheckoutModal();
 }
 
@@ -371,7 +369,7 @@ async function loadWishlist(silent) {
   remember(list);
   state.wishlist = new Set(list.map((p) => p.id));
   state.wishItems = list;
-  $("wishCount").innerText = state.wishlist.size;
+  $("bvWishCount").innerText = state.wishlist.size;
 }
 
 async function toggleWish(id) {
@@ -380,17 +378,17 @@ async function toggleWish(id) {
     const { wished } = await api("wishlist_toggle", { product_id: id });
     wished ? state.wishlist.add(id) : state.wishlist.delete(id);
     document.querySelectorAll(`[data-wish="${id}"]`).forEach((b) => (b.innerText = wished ? "❤️" : "🤍"));
-    $("wishCount").innerText = state.wishlist.size;
+    $("bvWishCount").innerText = state.wishlist.size;
     showToast(wished ? "❤️ Added to wishlist" : "💔 Removed from wishlist");
-    if ($("wishModal").style.display === "flex") openWishlistModal();
+    if ($("bvWishModal").style.display === "flex") openWishlistModal();
   } catch { /* toast shown */ }
 }
 
 async function openWishlistModal() {
   if (!requireLogin()) return;
-  openModal("wishModal");
+  openModal("bvWishModal");
   try { await loadWishlist(); } catch { return; }
-  $("wishItemsList").innerHTML = state.wishItems.length
+  $("bvWishItemsList").innerHTML = state.wishItems.length
     ? state.wishItems.map((p) => `
         <div class="cart-item">
           <img src="${esc(p.image_url)}" alt="${esc(p.name)}">
@@ -413,7 +411,7 @@ function applyCart(data) {
     state.coupon = data.coupon || null;
   }
   updateCartUI();
-  if ($("cartModal").style.display === "flex") renderCartModal();
+  if ($("bvCartModal").style.display === "flex") renderCartModal();
 }
 
 async function loadCart(silent) {
@@ -439,13 +437,13 @@ async function changeQty(id, delta) {
 
 async function applyCoupon() {
   if (!requireLogin()) return;
-  const code = $("couponInput").value.trim().toUpperCase();
+  const code = $("bvCouponInput").value.trim().toUpperCase();
   if (!code) return showToast("Enter a coupon code");
   try {
     const d = await api("cart_get", { coupon: code });
     if (d.coupon_error) return showToast("🎟️ " + d.coupon_error);
     applyCart(d);
-    $("couponInput").value = "";
+    $("bvCouponInput").value = "";
     showToast(`🎉 ${d.coupon} applied — you saved ${money(d.totals.discount)}`);
   } catch { /* toast shown */ }
 }
@@ -454,9 +452,9 @@ function removeCoupon() { state.coupon = null; loadCart(); }
 
 function updateCartUI() {
   const { count, totals } = state.cart;
-  $("cartCount").innerText = count;
-  $("cartTotal").innerText = Number(totals.total).toLocaleString("en-IN");
-  $("cartBox").innerHTML = count === 0
+  $("bvCartCount").innerText = count;
+  $("bvCartTotal").innerText = Number(totals.total).toLocaleString("en-IN");
+  $("bvCartBox").innerHTML = count === 0
     ? (state.session ? "🛒 Your Beauty Bag is Empty — Start Adding Goodies!" : "🛒 Cart is Empty — Login and Add Products")
     : `✅ Beauty Bag: ${count} item(s) | Total ${money(totals.total)}`;
 }
@@ -464,7 +462,7 @@ function updateCartUI() {
 async function openCartModal() {
   if (!requireLogin()) return;
   renderCartModal();
-  openModal("cartModal");
+  openModal("bvCartModal");
   loadCoupons();
   loadCart(true).catch(() => {});
 }
@@ -473,25 +471,25 @@ async function loadCoupons() {
   if (!state.couponList) {
     try { state.couponList = await api("coupons", {}, { silent: true }); } catch { state.couponList = []; }
   }
-  $("couponChips").innerHTML = state.couponList
-    .map((c) => `<span class="chip" title="${esc(c.description)}" onclick="$('couponInput').value='${esc(c.code)}';applyCoupon()">${esc(c.code)}</span>`)
+  $("bvCouponChips").innerHTML = state.couponList
+    .map((c) => `<span class="chip" title="${esc(c.description)}" onclick="$('bvCouponInput').value='${esc(c.code)}';applyCoupon()">${esc(c.code)}</span>`)
     .join("");
 }
 
 function renderCartModal() {
   const { items, totals, count } = state.cart;
-  const listEl = $("cartItemsList");
+  const listEl = $("bvCartItemsList");
 
-  $("modalSubtotal").innerText = money(totals.subtotal);
-  $("modalGrandTotal").innerText = money(totals.total);
-  $("modalDelivery").innerText = totals.delivery_fee ? money(totals.delivery_fee) : "FREE ✨";
-  $("modalDelivery").style.color = totals.delivery_fee ? "#555" : "#16a34a";
-  $("discountRow").style.display = totals.discount ? "flex" : "none";
-  $("discountLabel").innerHTML = `Coupon <b>${esc(totals.coupon)}</b> <a href="#" onclick="removeCoupon();return false;" style="color:#dc2626;font-size:12px;">remove</a>`;
-  $("modalDiscount").innerText = "-" + money(totals.discount);
+  $("bvModalSubtotal").innerText = money(totals.subtotal);
+  $("bvModalGrandTotal").innerText = money(totals.total);
+  $("bvModalDelivery").innerText = totals.delivery_fee ? money(totals.delivery_fee) : "FREE ✨";
+  $("bvModalDelivery").style.color = totals.delivery_fee ? "#555" : "#16a34a";
+  $("bvDiscountRow").style.display = totals.discount ? "flex" : "none";
+  $("bvDiscountLabel").innerHTML = `Coupon <b>${esc(totals.coupon)}</b> <a href="#" onclick="removeCoupon();return false;" style="color:#dc2626;font-size:12px;">remove</a>`;
+  $("bvModalDiscount").innerText = "-" + money(totals.discount);
 
   const left = 499 - (totals.subtotal - totals.discount);
-  $("freeShipNote").innerText = count && left > 0 ? `🚚 Add ${money(left)} more for FREE delivery` : "";
+  $("bvFreeShipNote").innerText = count && left > 0 ? `🚚 Add ${money(left)} more for FREE delivery` : "";
 
   if (!count) {
     listEl.innerHTML = `<p class="empty-state">Your bag is empty 💔 Add some makeup!</p>`;
@@ -517,33 +515,33 @@ function openCheckoutModal() {
   if (!requireLogin()) return;
   if (state.cart.count === 0) return showToast("⚠️ Your cart is empty! Add products first.");
   const t = state.cart.totals;
-  $("checkoutPayable").innerText = money(t.total);
-  $("checkoutSaving").innerText = t.discount ? `  (you save ${money(t.discount)} with ${t.coupon})` : "";
-  $("custName").value = $("custName").value || state.profile.name || "";
-  $("custPhone").value = $("custPhone").value || state.profile.phone || "";
-  $("custAddress").value = $("custAddress").value || state.profile.address || "";
-  openModal("checkoutModal");
+  $("bvCheckoutPayable").innerText = money(t.total);
+  $("bvCheckoutSaving").innerText = t.discount ? `  (you save ${money(t.discount)} with ${t.coupon})` : "";
+  $("bvCustName").value = $("bvCustName").value || state.profile.name || "";
+  $("bvCustPhone").value = $("bvCustPhone").value || state.profile.phone || "";
+  $("bvCustAddress").value = $("bvCustAddress").value || state.profile.address || "";
+  openModal("bvCheckoutModal");
 }
 
 async function placeOrder() {
-  const name = $("custName").value.trim();
-  const phone = $("custPhone").value.trim();
-  const address = $("custAddress").value.trim();
-  const payment = $("payMethod").value;
+  const name = $("bvCustName").value.trim();
+  const phone = $("bvCustPhone").value.trim();
+  const address = $("bvCustAddress").value.trim();
+  const payment = $("bvPayMethod").value;
 
   if (!name || !/^[6-9]\d{9}$/.test(phone) || !address) {
     return showToast("❌ Fill Name, a valid 10-digit Phone & Address!");
   }
-  const btn = $("placeBtn");
+  const btn = $("bvPlaceBtn");
   btn.disabled = true; btn.innerText = "Placing order…";
   try {
     const o = await api("order_place", { name, phone, address, payment, coupon: state.coupon });
     state.lastOrderId = o.id;
-    $("confId").innerText = o.id;
-    $("confTotal").innerText = money(o.total);
-    $("confPay").innerText = o.payment;
-    closeModal("checkoutModal");
-    openModal("confirmModal");
+    $("bvConfId").innerText = o.id;
+    $("bvConfTotal").innerText = money(o.total);
+    $("bvConfPay").innerText = o.payment;
+    closeModal("bvCheckoutModal");
+    openModal("bvConfirmModal");
     state.coupon = null;
     state.profile = { ...state.profile, name: state.profile.name, phone, address };
     await loadCart(true);
@@ -554,9 +552,9 @@ async function placeOrder() {
 }
 
 function closeConfirmAndTrack() {
-  closeModal("confirmModal");
+  closeModal("bvConfirmModal");
   openTrackModal();
-  $("trackInput").value = state.lastOrderId;
+  $("bvTrackInput").value = state.lastOrderId;
   trackOrder();
 }
 
@@ -592,23 +590,23 @@ function orderCard(o) {
 
 async function openTrackModal() {
   if (!requireLogin()) return;
-  openModal("trackModal");
+  openModal("bvTrackModal");
   await loadOrders();
 }
 
 async function loadOrders() {
-  $("ordersList").innerHTML = `<p class="muted">Loading your orders…</p>`;
+  $("bvOrdersList").innerHTML = `<p class="muted">Loading your orders…</p>`;
   try {
     const list = await api("orders_list", {}, { silent: true });
-    $("ordersList").innerHTML = list.length
+    $("bvOrdersList").innerHTML = list.length
       ? list.map(orderCard).join("")
       : emptyState("No orders yet 🛍️ Your first order will show up here!");
-  } catch { $("ordersList").innerHTML = emptyState("Couldn't load orders."); }
+  } catch { $("bvOrdersList").innerHTML = emptyState("Couldn't load orders."); }
 }
 
 async function trackOrder() {
-  const id = $("trackInput").value.trim().toUpperCase();
-  const box = $("trackResult");
+  const id = $("bvTrackInput").value.trim().toUpperCase();
+  const box = $("bvTrackResult");
   if (!id) { box.innerHTML = `<p class="err-text">Please enter an Order ID</p>`; return; }
   try {
     const o = await api("order_track", { id }, { silent: true });
@@ -622,7 +620,7 @@ async function trackOrder() {
 
 async function afterOrderChange() {
   await loadOrders();
-  if ($("trackResult").dataset.id) await trackOrder();
+  if ($("bvTrackResult").dataset.id) await trackOrder();
 }
 
 async function cancelOrder(id) {
