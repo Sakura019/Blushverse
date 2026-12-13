@@ -1,8 +1,4 @@
-/* =====================================================================
-   BLUSHVERSE FRONTEND
-   No product data, prices, orders or DB code lives here.
-   Everything goes through ONE Supabase Edge Function: POST { action, ... }
-   ===================================================================== */
+
 
 const CONFIG = {
   // Connected to your Supabase project (calls the "api" edge function)
