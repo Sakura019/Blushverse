@@ -1182,3 +1182,16 @@ body, nav, .card, .modal-box, .lock-box, .cartbar, .shop-section, .nav-btn,
   background: var(--search-bg);
   animation: bvGlowSoft 3s ease-in-out infinite;
 }
+
+/* =====================================================================
+   SEARCH BAR — LIGHT MODE: black bold text
+   ===================================================================== */
+:root:not([data-theme="dark"]) .search-box input {
+  color: #000;
+  font-weight: 700;
+}
+:root:not([data-theme="dark"]) .search-box input::placeholder {
+  color: #000;
+  font-weight: 700;
+  opacity: 0.6;
+}
