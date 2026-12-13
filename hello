@@ -1,0 +1,675 @@
+// Blushverse API  |  supabase/functions/blushverse-api/index.ts
+// Deploy: supabase functions deploy blushverse-api --no-verify-jwt
+// Every request: POST { action: "...", ...params }  ->  { ok, data } | { ok:false, error }
+// The browser only ever talks to this function. DB access uses the service role key here.
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const SB_URL = Deno.env.get("SUPABASE_URL")!;
+const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
+const admin = createClient(SB_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+
+// ---------- database object names (all prefixed bv_) ----------
+const TBL = {
+  profiles: "bv_profiles",
+  products: "bv_products",
+  cart: "bv_cart_items",
+  wishlist: "bv_wishlist",
+  reviews: "bv_reviews",
+  coupons: "bv_coupons",
+  orders: "bv_orders",
+  orderItems: "bv_order_items",
+} as const;
+const FN = {
+  quoteCart: "bv_quote_cart",
+  placeOrder: "bv_place_order",
+  cancelOrder: "bv_cancel_order",
+} as const;
+
+const cors = {
+  "Access-Control-Allow-Origin": "*", // demo: restrict to your site URL in production
+  "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+class HttpError extends Error {
+  constructor(public status: number, msg: string) { super(msg); }
+}
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+
+// ---------- helpers ----------
+type User = { id: string; email: string; token: string };
+// deno-lint-ignore no-explicit-any
+type Body = Record<string, any>;
+
+// deno-lint-ignore no-explicit-any
+function must<T>(r: { data: T; error: any }): T {
+  if (r.error) throw new HttpError(400, r.error.message);
+  return r.data;
+}
+const str = (v: unknown, max = 200) => String(v ?? "").trim().slice(0, max);
+const num = (v: unknown, def = 0) => (Number.isFinite(Number(v)) ? Math.trunc(Number(v)) : def);
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const PHONE_RE = /^[6-9]\d{9}$/;
+const PAYMENTS = ["Cash on Delivery", "UPI (GPay / PhonePe / Paytm)", "Credit / Debit Card"];
+const STATUS: Record<number, string> = {
+  1: "Order Confirmed & Preparing",
+  2: "Packed",
+  3: "Shipped - Out for Delivery",
+  4: "Delivered",
+};
+const PRODUCT_COLS = "id,name,category,image_url,price,mrp,description,tag,stock,rating_avg,rating_count";
+
+async function buildSession(email: string, password: string) {
+  const anon = createClient(SB_URL, ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data, error } = await anon.auth.signInWithPassword({ email, password });
+  if (error || !data.session || !data.user) throw new HttpError(401, "Invalid email or password");
+
+  await admin.from(TBL.profiles).upsert(
+    { id: data.user.id, name: str(data.user.user_metadata?.name, 60) || email.split("@")[0] },
+    { onConflict: "id", ignoreDuplicates: true },
+  );
+  const profile = must(await admin.from(TBL.profiles).select("name").eq("id", data.user.id).single());
+  return {
+    session: {
+      access_token: data.session.access_token,
+      refresh_token: data.session.refresh_token,
+      expires_at: data.session.expires_at,
+    },
+    user: { id: data.user.id, email, name: profile.name },
+  };
+}
+
+async function getCart(u: User, coupon?: string | null) {
+  // "products:bv_products(...)" aliases the embed so the response key stays "products"
+  const rows = must(
+    await admin.from(TBL.cart)
+      .select(`qty, products:${TBL.products}(id,name,image_url,price,mrp,stock)`)
+      .eq("user_id", u.id).order("product_id"),
+  );
+  // deno-lint-ignore no-explicit-any
+  const items = (rows as any[]).map((r) => ({
+    product_id: r.products.id, name: r.products.name, image_url: r.products.image_url,
+    price: r.products.price, mrp: r.products.mrp, stock: r.products.stock, qty: r.qty,
+  }));
+  let coupon_error: string | null = null;
+  let q = await admin.rpc(FN.quoteCart, { p_user: u.id, p_coupon: coupon || null });
+  if (q.error && coupon) {
+    coupon_error = q.error.message;
+    q = await admin.rpc(FN.quoteCart, { p_user: u.id, p_coupon: null });
+  }
+  const totals = must(q);
+  return { items, totals, coupon: totals.coupon, coupon_error, count: items.reduce((s, i) => s + i.qty, 0) };
+}
+
+// ---------- PUBLIC ACTIONS (no login needed) ----------
+const publicActions: Record<string, (b: Body) => Promise<unknown>> = {
+  async register(b) {
+    const email = str(b.email, 120).toLowerCase();
+    const password = String(b.password ?? "");
+    const name = str(b.name, 60);
+    if (!EMAIL_RE.test(email)) throw new HttpError(400, "Enter a valid email address");
+    if (password.length < 6 || password.length > 72) throw new HttpError(400, "Password must be 6–72 characters");
+
+    // email_confirm: true => account is active immediately, no OTP / mail link
+    const { error } = await admin.auth.admin.createUser({
+      email, password, email_confirm: true, user_metadata: { name: name || email.split("@")[0] },
+    });
+    if (error) {
+      if (/already|registered|exists/i.test(error.message)) throw new HttpError(409, "This email is already registered. Please login.");
+      throw new HttpError(400, error.message);
+    }
+    return await buildSession(email, password);
+  },
+
+  async login(b) {
+    const email = str(b.email, 120).toLowerCase();
+    if (!EMAIL_RE.test(email) || !b.password) throw new HttpError(400, "Enter your email and password");
+    return await buildSession(email, String(b.password));
+  },
+
+  async refresh(b) {
+    const anon = createClient(SB_URL, ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data, error } = await anon.auth.refreshSession({ refresh_token: String(b.refresh_token ?? "") });
+    if (error || !data.session) throw new HttpError(401, "Session expired. Please login again.");
+    return {
+      session: {
+        access_token: data.session.access_token,
+        refresh_token: data.session.refresh_token,
+        expires_at: data.session.expires_at,
+      },
+    };
+  },
+
+  async products(b) {
+    let q = admin.from(TBL.products).select(PRODUCT_COLS).eq("active", true);
+    const category = str(b.category, 30);
+    if (category && category !== "all") q = q.eq("category", category);
+    const s = str(b.search, 50).replace(/[%,()*\\]/g, " ").trim();
+    if (s) q = q.or(`name.ilike.%${s}%,category.ilike.%${s}%,description.ilike.%${s}%,tag.ilike.%${s}%`);
+    switch (b.sort) {
+      case "price_asc": q = q.order("price", { ascending: true }); break;
+      case "price_desc": q = q.order("price", { ascending: false }); break;
+      case "rating": q = q.order("rating_avg", { ascending: false }).order("rating_count", { ascending: false }); break;
+      case "discount": q = q.order("discount_pct", { ascending: false }).order("mrp", { ascending: false }); break;
+      default: q = q.order("id", { ascending: true });
+    }
+    const limit = Math.min(Math.max(num(b.limit, 50), 1), 50);
+    return must(await q.limit(limit));
+  },
+
+  async product(b) {
+    const id = num(b.id);
+    const product = must(await admin.from(TBL.products).select(PRODUCT_COLS).eq("id", id).eq("active", true).single());
+    const reviews = must(
+      await admin.from(TBL.reviews).select(`rating,comment,created_at,profiles:${TBL.profiles}(name)`)
+        .eq("product_id", id).order("created_at", { ascending: false }).limit(20),
+    );
+    return { product, reviews };
+  },
+
+  async coupons() {
+    return must(
+      await admin.from(TBL.coupons).select("code,description,min_order").eq("active", true)
+        .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`),
+    );
+  },
+};
+
+// ---------- USER ACTIONS (valid Bearer token required) ----------
+const userActions: Record<string, (u: User, b: Body) => Promise<unknown>> = {
+  async logout(u) {
+    try { await admin.auth.admin.signOut(u.token); } catch { /* ignore */ }
+    return { loggedOut: true };
+  },
+
+  async me(u) {
+    const profile = must(await admin.from(TBL.profiles).select("name,phone,address").eq("id", u.id).single());
+    const [o, w] = await Promise.all([
+      admin.from(TBL.orders).select("id", { count: "exact", head: true }).eq("user_id", u.id),
+      admin.from(TBL.wishlist).select("product_id", { count: "exact", head: true }).eq("user_id", u.id),
+    ]);
+    return { user: { id: u.id, email: u.email, ...profile }, stats: { orders: o.count ?? 0, wishlist: w.count ?? 0 } };
+  },
+
+  async update_profile(u, b) {
+    const patch: Body = {};
+    if (b.name !== undefined) {
+      patch.name = str(b.name, 60);
+      if (!patch.name) throw new HttpError(400, "Name can't be empty");
+    }
+    if (b.phone !== undefined) {
+      patch.phone = str(b.phone, 10);
+      if (patch.phone && !PHONE_RE.test(patch.phone)) throw new HttpError(400, "Enter a valid 10-digit mobile number");
+    }
+    if (b.address !== undefined) patch.address = str(b.address, 300);
+    return must(await admin.from(TBL.profiles).update(patch).eq("id", u.id).select("name,phone,address").single());
+  },
+
+  // ----- cart (server-side, prices always come from the DB) -----
+  async cart_get(u, b) { return await getCart(u, b.coupon); },
+
+  async cart_add(u, b) {
+    const pid = num(b.product_id);
+    const add = Math.min(Math.max(num(b.qty, 1), 1), 10);
+    const p = must(await admin.from(TBL.products).select("id,stock,active").eq("id", pid).single());
+    if (!p.active || p.stock < 1) throw new HttpError(400, "Sorry, this product is out of stock");
+    const { data: ex } = await admin.from(TBL.cart).select("qty").eq("user_id", u.id).eq("product_id", pid).maybeSingle();
+    const qty = Math.min((ex?.qty ?? 0) + add, p.stock, 10);
+    must(await admin.from(TBL.cart).upsert({ user_id: u.id, product_id: pid, qty }, { onConflict: "user_id,product_id" }));
+    return await getCart(u, b.coupon);
+  },
+
+  async cart_set(u, b) {
+    const pid = num(b.product_id);
+    const qty = num(b.qty);
+    if (qty <= 0) {
+      must(await admin.from(TBL.cart).delete().eq("user_id", u.id).eq("product_id", pid));
+    } else {
+      const p = must(await admin.from(TBL.products).select("stock").eq("id", pid).single());
+      must(await admin.from(TBL.cart).upsert(
+        { user_id: u.id, product_id: pid, qty: Math.min(qty, p.stock, 10) }, { onConflict: "user_id,product_id" }));
+    }
+    return await getCart(u, b.coupon);
+  },
+
+  async cart_clear(u) {
+    must(await admin.from(TBL.cart).delete().eq("user_id", u.id));
+    return await getCart(u, null);
+  },
+
+  // ----- wishlist -----
+  async wishlist_get(u) {
+    const rows = must(
+      await admin.from(TBL.wishlist).select(`products:${TBL.products}(${PRODUCT_COLS})`).eq("user_id", u.id).order("created_at", { ascending: false }),
+    );
+    // deno-lint-ignore no-explicit-any
+    return (rows as any[]).map((r) => r.products).filter(Boolean);
+  },
+
+  async wishlist_toggle(u, b) {
+    const pid = num(b.product_id);
+    const { data: ex } = await admin.from(TBL.wishlist).select("product_id").eq("user_id", u.id).eq("product_id", pid).maybeSingle();
+    if (ex) {
+      must(await admin.from(TBL.wishlist).delete().eq("user_id", u.id).eq("product_id", pid));
+      return { wished: false };
+    }
+    must(await admin.from(TBL.wishlist).insert({ user_id: u.id, product_id: pid }));
+    return { wished: true };
+  },
+
+  // ----- reviews -----
+  async review_add(u, b) {
+    const rating = num(b.rating);
+    if (rating < 1 || rating > 5) throw new HttpError(400, "Pick a rating from 1 to 5");
+    const { error } = await admin.from(TBL.reviews).insert({
+      product_id: num(b.product_id), user_id: u.id, rating, comment: str(b.comment, 500) || null,
+    });
+    if (error) {
+      if (error.code === "23505") throw new HttpError(409, "You have already reviewed this product");
+      throw new HttpError(400, error.message);
+    }
+    return await publicActions.product({ id: b.product_id });
+  },
+
+  // ----- orders -----
+  async order_place(u, b) {
+    const name = str(b.name, 80);
+    const phone = str(b.phone, 10);
+    const address = str(b.address, 300);
+    const payment = str(b.payment, 60);
+    if (!name || !address) throw new HttpError(400, "Please fill your name and delivery address");
+    if (!PHONE_RE.test(phone)) throw new HttpError(400, "Enter a valid 10-digit mobile number");
+    if (!PAYMENTS.includes(payment)) throw new HttpError(400, "Choose a valid payment method");
+
+    const order = must(await admin.rpc(FN.placeOrder, {
+      p_user: u.id, p_name: name, p_phone: phone, p_address: address, p_payment: payment, p_coupon: b.coupon || null,
+    }));
+    await admin.from(TBL.profiles).update({ phone, address }).eq("id", u.id); // remember for next time
+    return order;
+  },
+
+  async orders_list(u) {
+    return must(
+      await admin.from(TBL.orders).select(`*, order_items:${TBL.orderItems}(name,image_url,price,qty)`)
+        .eq("user_id", u.id).order("created_at", { ascending: false }).limit(20),
+    );
+  },
+
+  async order_track(u, b) {
+    const id = str(b.id, 30).toUpperCase();
+    if (!id) throw new HttpError(400, "Please enter an Order ID");
+    const { data } = await admin.from(TBL.orders).select(`*, order_items:${TBL.orderItems}(name,image_url,price,qty)`)
+      .eq("id", id).eq("user_id", u.id).maybeSingle();
+    if (!data) throw new HttpError(404, `Order ${id} not found on your account`);
+    return data;
+  },
+
+  async order_cancel(u, b) {
+    must(await admin.rpc(FN.cancelOrder, { p_user: u.id, p_id: str(b.id, 30).toUpperCase() }));
+    return { cancelled: true };
+  },
+
+  // Demo helper: moves your own order to the next delivery step (remove before going live)
+  async demo_advance(u, b) {
+    const id = str(b.id, 30).toUpperCase();
+    const { data: o } = await admin.from(TBL.orders).select("step").eq("id", id).eq("user_id", u.id).maybeSingle();
+    if (!o) throw new HttpError(404, "Order not found");
+    if (o.step < 1 || o.step >= 4) throw new HttpError(400, "This order can't move further");
+    const step = o.step + 1;
+    must(await admin.from(TBL.orders).update({ step, status: STATUS[step], updated_at: new Date().toISOString() }).eq("id", id));
+    return { id, step, status: STATUS[step] };
+  },
+};
+
+// ---------- ROUTER ----------
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  try {
+    if (req.method !== "POST") throw new HttpError(405, "POST only");
+    const body: Body = await req.json().catch(() => ({}));
+    const action = String(body.action ?? "");
+
+    if (Object.hasOwn(publicActions, action)) {
+      return json({ ok: true, data: await publicActions[action](body) });
+    }
+    if (!Object.hasOwn(userActions, action)) throw new HttpError(404, "Unknown action");
+
+    const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+    if (!token) throw new HttpError(401, "Please login first");
+    const { data, error } = await admin.auth.getUser(token);
+    if (error || !data.user) throw new HttpError(401, "Session expired. Please login again.");
+
+    const user: User = { id: data.user.id, email: data.user.email ?? "", token };
+    return json({ ok: true, data: await userActions[action](user, body) });
+  } catch (e) {
+    if (e instanceof HttpError) return json({ ok: false, error: e.message }, e.status);
+    console.error(e);
+    return json({ ok: false, error: "Something went wrong. Please try again." }, 500);
+  }
+});
+
+
+
+mehandi 
+
+// Mehendi Mahal API  |  supabase/functions/api/index.ts
+// Deploy: supabase functions deploy api --no-verify-jwt
+// Request: POST { action, ...params }  ->  { ok:true, data } | { ok:false, error }
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const SB_URL = Deno.env.get("SUPABASE_URL")!;
+const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
+const admin = createClient(SB_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+
+const cors = {
+  "Access-Control-Allow-Origin": "*", // production: set to your website URL
+  "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+class HttpError extends Error {
+  constructor(public status: number, msg: string) { super(msg); }
+}
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+
+type User = { id: string; email: string; token: string };
+// deno-lint-ignore no-explicit-any
+type Body = Record<string, any>;
+
+// deno-lint-ignore no-explicit-any
+function must<T>(r: { data: T; error: any }): T {
+  if (r.error) throw new HttpError(400, r.error.message);
+  return r.data;
+}
+const str = (v: unknown, max = 200) => String(v ?? "").trim().slice(0, max);
+const num = (v: unknown, def = 0) => (Number.isFinite(Number(v)) ? Math.trunc(Number(v)) : def);
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const PHONE_RE = /^[6-9]\d{9}$/;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const PAYMENTS = ["Pay After Service (Cash)", "UPI (GPay / PhonePe / Paytm)", "Credit / Debit Card"];
+const VISITS = ["Home Visit", "At Studio"];
+const SERVICE_COLS = "id,name,category,image_url,price,mrp,description,tag,duration_min,rating_avg,rating_count";
+const BOOKING_SELECT = "*, artists(name,experience_years)";
+
+const statusFor = (step: number, visit: string) =>
+  ({
+    1: "Booking Confirmed",
+    2: "Artist Assigned",
+    3: visit === "Home Visit" ? "Artist On The Way" : "Ready For You At Studio",
+    4: "Completed",
+  } as Record<number, string>)[step];
+
+async function buildSession(email: string, password: string) {
+  const anon = createClient(SB_URL, ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data, error } = await anon.auth.signInWithPassword({ email, password });
+  if (error || !data.session || !data.user) throw new HttpError(401, "Invalid email or password");
+
+  await admin.from("profiles").upsert(
+    { id: data.user.id, name: str(data.user.user_metadata?.name, 60) || email.split("@")[0] },
+    { onConflict: "id", ignoreDuplicates: true },
+  );
+  const profile = must(await admin.from("profiles").select("name").eq("id", data.user.id).single());
+  return {
+    session: {
+      access_token: data.session.access_token,
+      refresh_token: data.session.refresh_token,
+      expires_at: data.session.expires_at,
+    },
+    user: { id: data.user.id, email, name: profile.name },
+  };
+}
+
+// ---------- PUBLIC ACTIONS ----------
+const publicActions: Record<string, (b: Body) => Promise<unknown>> = {
+  async register(b) {
+    const email = str(b.email, 120).toLowerCase();
+    const password = String(b.password ?? "");
+    const name = str(b.name, 60);
+    if (!EMAIL_RE.test(email)) throw new HttpError(400, "Enter a valid email address");
+    if (password.length < 6 || password.length > 72) throw new HttpError(400, "Password must be 6–72 characters");
+
+    // email_confirm: true => active immediately, no OTP / mail link
+    const { error } = await admin.auth.admin.createUser({
+      email, password, email_confirm: true, user_metadata: { name: name || email.split("@")[0] },
+    });
+    if (error) {
+      if (/already|registered|exists/i.test(error.message)) throw new HttpError(409, "This email is already registered. Please login.");
+      throw new HttpError(400, error.message);
+    }
+    return await buildSession(email, password);
+  },
+
+  async login(b) {
+    const email = str(b.email, 120).toLowerCase();
+    if (!EMAIL_RE.test(email) || !b.password) throw new HttpError(400, "Enter your email and password");
+    return await buildSession(email, String(b.password));
+  },
+
+  async refresh(b) {
+    const anon = createClient(SB_URL, ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data, error } = await anon.auth.refreshSession({ refresh_token: String(b.refresh_token ?? "") });
+    if (error || !data.session) throw new HttpError(401, "Session expired. Please login again.");
+    return {
+      session: {
+        access_token: data.session.access_token,
+        refresh_token: data.session.refresh_token,
+        expires_at: data.session.expires_at,
+      },
+    };
+  },
+
+  async services(b) {
+    let q = admin.from("services").select(SERVICE_COLS).eq("active", true);
+    const category = str(b.category, 30);
+    if (category && category !== "all") q = q.eq("category", category);
+    const s = str(b.search, 50).replace(/[%,()*\\]/g, " ").trim();
+    if (s) q = q.or(`name.ilike.%${s}%,category.ilike.%${s}%,description.ilike.%${s}%,tag.ilike.%${s}%`);
+    switch (b.sort) {
+      case "price_asc": q = q.order("price", { ascending: true }); break;
+      case "price_desc": q = q.order("price", { ascending: false }); break;
+      case "rating": q = q.order("rating_avg", { ascending: false }).order("rating_count", { ascending: false }); break;
+      case "quick": q = q.order("duration_min", { ascending: true }); break;
+      default: q = q.order("id", { ascending: true });
+    }
+    return must(await q.limit(Math.min(Math.max(num(b.limit, 50), 1), 50)));
+  },
+
+  async service(b) {
+    const id = num(b.id);
+    const service = must(await admin.from("services").select(SERVICE_COLS).eq("id", id).eq("active", true).single());
+    const reviews = must(
+      await admin.from("reviews").select("rating,comment,created_at,profiles(name)")
+        .eq("service_id", id).order("created_at", { ascending: false }).limit(20),
+    );
+    return { service, reviews };
+  },
+
+  async coupons() {
+    return must(
+      await admin.from("coupons").select("code,description,min_order").eq("active", true)
+        .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`),
+    );
+  },
+
+  async slots(b) {
+    const date = str(b.date, 10);
+    if (!DATE_RE.test(date)) throw new HttpError(400, "Pick a valid date");
+    return must(await admin.rpc("slot_availability", { p_date: date }));
+  },
+
+  // live price preview (also validates the coupon)
+  async quote(b) {
+    const visit = str(b.visit, 20);
+    const q = await admin.rpc("quote_booking", {
+      p_service: num(b.service_id), p_people: num(b.people, 1), p_visit: visit, p_coupon: b.coupon || null,
+    });
+    if (q.error && b.coupon) {
+      const base = must(await admin.rpc("quote_booking", {
+        p_service: num(b.service_id), p_people: num(b.people, 1), p_visit: visit, p_coupon: null,
+      }));
+      return { ...base, coupon_error: q.error.message };
+    }
+    return must(q);
+  },
+};
+
+// ---------- USER ACTIONS (Bearer token required) ----------
+const userActions: Record<string, (u: User, b: Body) => Promise<unknown>> = {
+  async logout(u) {
+    try { await admin.auth.admin.signOut(u.token); } catch { /* ignore */ }
+    return { loggedOut: true };
+  },
+
+  async me(u) {
+    const profile = must(await admin.from("profiles").select("name,phone,address").eq("id", u.id).single());
+    const [bk, fav] = await Promise.all([
+      admin.from("bookings").select("id", { count: "exact", head: true }).eq("user_id", u.id),
+      admin.from("favorites").select("service_id", { count: "exact", head: true }).eq("user_id", u.id),
+    ]);
+    return { user: { id: u.id, email: u.email, ...profile }, stats: { bookings: bk.count ?? 0, favorites: fav.count ?? 0 } };
+  },
+
+  async update_profile(u, b) {
+    const patch: Body = {};
+    if (b.name !== undefined) {
+      patch.name = str(b.name, 60);
+      if (!patch.name) throw new HttpError(400, "Name can't be empty");
+    }
+    if (b.phone !== undefined) {
+      patch.phone = str(b.phone, 10);
+      if (patch.phone && !PHONE_RE.test(patch.phone)) throw new HttpError(400, "Enter a valid 10-digit mobile number");
+    }
+    if (b.address !== undefined) patch.address = str(b.address, 300);
+    return must(await admin.from("profiles").update(patch).eq("id", u.id).select("name,phone,address").single());
+  },
+
+  // ----- favorites -----
+  async fav_get(u) {
+    const rows = must(
+      await admin.from("favorites").select(`services(${SERVICE_COLS})`).eq("user_id", u.id).order("created_at", { ascending: false }),
+    );
+    // deno-lint-ignore no-explicit-any
+    return (rows as any[]).map((r) => r.services).filter(Boolean);
+  },
+
+  async fav_toggle(u, b) {
+    const sid = num(b.service_id);
+    const { data: ex } = await admin.from("favorites").select("service_id").eq("user_id", u.id).eq("service_id", sid).maybeSingle();
+    if (ex) {
+      must(await admin.from("favorites").delete().eq("user_id", u.id).eq("service_id", sid));
+      return { saved: false };
+    }
+    must(await admin.from("favorites").insert({ user_id: u.id, service_id: sid }));
+    return { saved: true };
+  },
+
+  // ----- reviews -----
+  async review_add(u, b) {
+    const rating = num(b.rating);
+    if (rating < 1 || rating > 5) throw new HttpError(400, "Pick a rating from 1 to 5");
+    const { error } = await admin.from("reviews").insert({
+      service_id: num(b.service_id), user_id: u.id, rating, comment: str(b.comment, 500) || null,
+    });
+    if (error) {
+      if (error.code === "23505") throw new HttpError(409, "You have already reviewed this service");
+      throw new HttpError(400, error.message);
+    }
+    return await publicActions.service({ id: b.service_id });
+  },
+
+  // ----- bookings -----
+  async booking_place(u, b) {
+    const visit = str(b.visit, 20);
+    const name = str(b.name, 80);
+    const phone = str(b.phone, 10);
+    const date = str(b.date, 10);
+    const payment = str(b.payment, 60);
+    let address = str(b.address, 300);
+    if (!name) throw new HttpError(400, "Please enter your name");
+    if (!PHONE_RE.test(phone)) throw new HttpError(400, "Enter a valid 10-digit mobile number");
+    if (!VISITS.includes(visit)) throw new HttpError(400, "Choose Home Visit or At Studio");
+    if (!DATE_RE.test(date)) throw new HttpError(400, "Please pick a date");
+    if (!str(b.slot, 20)) throw new HttpError(400, "Please pick a time slot");
+    if (!PAYMENTS.includes(payment)) throw new HttpError(400, "Choose a valid payment method");
+    if (visit === "Home Visit" && address.length < 8) throw new HttpError(400, "Please enter your full address with pincode");
+    if (visit === "At Studio") address = address || "Studio visit";
+
+    const booking = must(await admin.rpc("place_booking", {
+      p_user: u.id, p_service: num(b.service_id), p_people: num(b.people, 1), p_visit: visit,
+      p_date: date, p_slot: str(b.slot, 20), p_name: name, p_phone: phone, p_address: address,
+      p_notes: str(b.notes, 300) || null, p_payment: payment, p_coupon: b.coupon || null,
+    }));
+    await admin.from("profiles").update({ phone, ...(visit === "Home Visit" ? { address } : {}) }).eq("id", u.id);
+    return booking;
+  },
+
+  async bookings_list(u) {
+    return must(
+      await admin.from("bookings").select(BOOKING_SELECT).eq("user_id", u.id)
+        .order("created_at", { ascending: false }).limit(20),
+    );
+  },
+
+  async booking_track(u, b) {
+    const id = str(b.id, 30).toUpperCase();
+    if (!id) throw new HttpError(400, "Please enter a Booking ID");
+    const { data } = await admin.from("bookings").select(BOOKING_SELECT).eq("id", id).eq("user_id", u.id).maybeSingle();
+    if (!data) throw new HttpError(404, `Booking ${id} not found on your account`);
+    return data;
+  },
+
+  async booking_cancel(u, b) {
+    must(await admin.rpc("cancel_booking", { p_user: u.id, p_id: str(b.id, 30).toUpperCase() }));
+    return { cancelled: true };
+  },
+
+  // Demo helper: moves YOUR booking to the next step (assigns an artist at step 2)
+  async demo_advance(u, b) {
+    const id = str(b.id, 30).toUpperCase();
+    const { data: o } = await admin.from("bookings").select("step,visit_type").eq("id", id).eq("user_id", u.id).maybeSingle();
+    if (!o) throw new HttpError(404, "Booking not found");
+    if (o.step < 1 || o.step >= 4) throw new HttpError(400, "This booking can't move further");
+    const step = o.step + 1;
+    const patch: Body = { step, status: statusFor(step, o.visit_type), updated_at: new Date().toISOString() };
+    if (step === 2) {
+      const artists = must(await admin.from("artists").select("id").eq("active", true));
+      // deno-lint-ignore no-explicit-any
+      if ((artists as any[]).length) patch.artist_id = (artists as any[])[Math.floor(Math.random() * (artists as any[]).length)].id;
+    }
+    must(await admin.from("bookings").update(patch).eq("id", id));
+    return { id, step, status: patch.status };
+  },
+};
+
+// ---------- ROUTER ----------
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  try {
+    if (req.method !== "POST") throw new HttpError(405, "POST only");
+    const body: Body = await req.json().catch(() => ({}));
+    const action = String(body.action ?? "");
+
+    if (Object.hasOwn(publicActions, action)) {
+      return json({ ok: true, data: await publicActions[action](body) });
+    }
+    if (!Object.hasOwn(userActions, action)) throw new HttpError(404, "Unknown action");
+
+    const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+    if (!token) throw new HttpError(401, "Please login first");
+    const { data, error } = await admin.auth.getUser(token);
+    if (error || !data.user) throw new HttpError(401, "Session expired. Please login again.");
+
+    const user: User = { id: data.user.id, email: data.user.email ?? "", token };
+    return json({ ok: true, data: await userActions[action](user, body) });
+  } catch (e) {
+    if (e instanceof HttpError) return json({ ok: false, error: e.message }, e.status);
+    console.error(e);
+    return json({ ok: false, error: "Something went wrong. Please try again." }, 500);
+  }
+});
