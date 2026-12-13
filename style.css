@@ -1117,3 +1117,58 @@ body, nav, .card, .modal-box, .lock-box, .cartbar, .shop-section, .nav-btn,
 @media (prefers-reduced-motion: reduce) {
   .search-box { box-shadow: 0 0 14px rgba(255, 77, 141, 0.5); }
 }
+
+/* =====================================================================
+   SEARCH BAR — soft light-pink, low-brightness glow (overrides above)
+   ===================================================================== */
+:root {
+  --search-bg: #ffe9f2;
+  --search-text: #4a2a3b;
+}
+[data-theme="dark"] {
+  --search-bg: #3a2030;
+  --search-text: #f5e9ef;
+}
+
+.search-box {
+  border-width: 2px;
+  background:
+    linear-gradient(var(--search-bg), var(--search-bg)) padding-box,
+    linear-gradient(90deg, #ffb3d1, #ffc8dd, #f3b6e6, #dcc0ff, #ffc8dd, #ffb3d1) border-box;
+  background-size: 100% 100%, 300% 100%;
+  animation: bvRainbowBorder 6s linear infinite, bvGlowSoft 3s ease-in-out infinite;
+}
+.search-box:focus-within {
+  animation: bvRainbowBorder 4s linear infinite, bvGlowSoft 2s ease-in-out infinite;
+}
+.search-box input::placeholder { color: #b98aa0; }
+
+.search-box button {
+  background: linear-gradient(135deg, #ff8fb8, #ff6ea3);
+  background-size: 100% 100%;
+  animation: none;
+}
+.search-box button:hover { background: linear-gradient(135deg, #ff7aa9, #ff5c97); }
+
+@keyframes bvGlowSoft {
+  0%, 100% { box-shadow: 0 0 4px rgba(255, 130, 175, 0.18), 0 0 8px rgba(255, 130, 175, 0.12); }
+  50%      { box-shadow: 0 0 9px rgba(255, 130, 175, 0.38), 0 0 18px rgba(240, 160, 220, 0.22); }
+}
+
+/* dark mode: same soft idea, even dimmer */
+[data-theme="dark"] .search-box,
+[data-theme="dark"] .search-box:focus-within {
+  animation-name: bvRainbowBorder, bvGlowSoftDark;
+}
+[data-theme="dark"] .search-box {
+  background:
+    linear-gradient(var(--search-bg), var(--search-bg)) padding-box,
+    linear-gradient(90deg, #b8587e, #c46a92, #a85fa0, #8f6cc0, #c46a92, #b8587e) border-box;
+  background-size: 100% 100%, 300% 100%;
+}
+[data-theme="dark"] .search-box button { background: linear-gradient(135deg, #d9467f, #c43a72); }
+[data-theme="dark"] .search-box button:hover { background: linear-gradient(135deg, #e5538c, #d14580); }
+@keyframes bvGlowSoftDark {
+  0%, 100% { box-shadow: 0 0 4px rgba(255, 77, 141, 0.15), 0 0 8px rgba(255, 77, 141, 0.1); }
+  50%      { box-shadow: 0 0 9px rgba(255, 77, 141, 0.3), 0 0 18px rgba(168, 85, 247, 0.18); }
+}
