@@ -20,7 +20,10 @@
   <!-- NAVBAR -->
   <nav>
     <a href="#bvHome" class="logo">Blush<span>verse</span> 💖</a>
-    <div class="nav-links">
+    <button class="hamburger" id="bvHamburger" onclick="toggleMenu()" aria-label="Open menu" aria-expanded="false" aria-controls="bvNavLinks">
+      <span></span><span></span><span></span>
+    </button>
+    <div class="nav-links" id="bvNavLinks">
       <a href="#bvHome">Home</a>
       <a href="#bvShop">Shop</a>
       <button class="theme-toggle" id="bvThemeToggle" onclick="toggleTheme()" aria-label="Switch to dark mode" title="Toggle dark / light mode">🌙</button>
@@ -262,9 +265,114 @@
   </div>
 
   <!-- TOAST -->
+  <!-- COMING SOON BANNER -->
+  <div class="cs-banner" id="bvComingSoon" role="status" aria-live="polite">
+    <div class="cs-icon">🚀</div>
+    <div class="cs-text"><b>Coming Soon!</b><span id="bvCsMsg">We're working on it.</span></div>
+    <button class="cs-close" onclick="hideComingSoon()" aria-label="Close">✕</button>
+  </div>
+
   <div id="bvToast" class="toast"></div>
 
-  <footer>Made with 💖 by Blushverse | © 2026</footer>
+  <footer class="site-footer">
+    <div class="footer-wrap">
+
+      <!-- CTA band -->
+      <div class="footer-cta">
+        <div class="footer-cta-text">
+          <h3>Ready to glow? ✨</h3>
+          <p>Flat 50% off on best sellers — clean, cruelty-free beauty delivered to your door.</p>
+        </div>
+        <div class="footer-cta-actions">
+          <a href="#bvShop" class="fcta-btn primary">Shop Now 🛍️</a>
+          <a href="#" class="fcta-btn ghost" onclick="openTrackModal(); return false;">Track Order 📦</a>
+        </div>
+      </div>
+
+      <!-- trust row -->
+      <div class="footer-trust">
+        <div><span>🚚</span><p><b>3–5 Day Delivery</b>Fast shipping across India</p></div>
+        <div><span>🐰</span><p><b>Cruelty-Free</b>Clean & kind beauty</p></div>
+        <div><span>💳</span><p><b>COD, UPI & Cards</b>Pay the way you like</p></div>
+        <div><span>🎟️</span><p><b>Coupons & Offers</b>Save more on every bag</p></div>
+      </div>
+
+      <!-- link columns -->
+      <div class="footer-main">
+        <div class="footer-col footer-brand">
+          <a class="footer-logo" href="#bvHome">Blush<span>verse</span> 💖</a>
+          <p>Your Beauty World — Clean, Cruelty-Free & Made to Glow. Makeup and skincare you'll love, delivered to you.</p>
+          <div class="footer-social" aria-label="Social media">
+            <a href="#" data-cs="Instagram" data-cs-kind="social" aria-label="Instagram">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+            </a>
+            <a href="#" data-cs="Facebook" data-cs-kind="social" aria-label="Facebook">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+            </a>
+            <a href="#" data-cs="YouTube" data-cs-kind="social" aria-label="YouTube">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17"/><path d="m10 15 5-3-5-3z"/></svg>
+            </a>
+            <a href="#" data-cs="X (Twitter)" data-cs-kind="social" aria-label="X (Twitter)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="20" y2="20"/><line x1="20" y1="4" x2="4" y2="20"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="footer-col">
+          <h4>Shop</h4>
+          <ul>
+            <li><a href="#bvShop" onclick="footerShop('all'); return false;">All Products</a></li>
+            <li><a href="#bvShop" onclick="footerShop('Makeup'); return false;">Makeup</a></li>
+            <li><a href="#bvShop" onclick="footerShop('Skincare'); return false;">Skincare</a></li>
+            <li><a href="#bvShop" onclick="footerShop('Eyes'); return false;">Eyes</a></li>
+            <li><a href="#bvHome">Trending Now 🔥</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>My Account</h4>
+          <ul>
+            <li><a href="#" onclick="openLoginModal(); return false;">Login / Sign Up</a></li>
+            <li><a href="#" onclick="openTrackModal(); return false;">Track Order</a></li>
+            <li><a href="#" onclick="openWishlistModal(); return false;">My Wishlist</a></li>
+            <li><a href="#" onclick="openCartModal(); return false;">My Beauty Bag</a></li>
+            <li><a href="#" onclick="openCheckoutModal(); return false;">Checkout</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Help & Support</h4>
+          <ul>
+            <li><a href="#" data-cs="Help Centre">Help Centre / FAQs</a></li>
+            <li><a href="#" data-cs="Shipping & Delivery">Shipping & Delivery</a></li>
+            <li><a href="#" data-cs="Returns & Refunds">Returns & Refunds</a></li>
+            <li><a href="#" data-cs="Contact Us">Contact Us</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Company</h4>
+          <ul>
+            <li><a href="#" data-cs="About Us">About Us</a></li>
+            <li><a href="#" data-cs="Careers">Careers</a></li>
+            <li><a href="#" data-cs="Blog">Beauty Blog</a></li>
+            <li><a href="#" data-cs="Sell With Us">Sell With Us</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- bottom bar -->
+      <div class="footer-bottom">
+        <p>© 2026 Blushverse. All rights reserved. Made with 💖 by Blushverse</p>
+        <div class="footer-legal">
+          <a href="#" data-cs="Privacy Policy">Privacy Policy</a>
+          <a href="#" data-cs="Terms of Use">Terms of Use</a>
+          <a href="#" data-cs="Cookie Policy">Cookie Policy</a>
+        </div>
+        <a href="#bvHome" class="to-top">↑ Back to top</a>
+      </div>
+    </div>
+  </footer>
 
   <script src="script.js"></script>
 </body>
