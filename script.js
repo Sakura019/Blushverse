@@ -1,6 +1,6 @@
 const CONFIG = {
   // Connected to your Supabase project (calls the "api" edge function)
-  API_URL: "https://vixninanoadzvwurimnm.supabase.co/functions/v1/blushverse-api",
+  API_URL: "https://udaksxgjcsvbpkcgyiid.supabase.co/functions/v1/blushverse-api",
   LOCK_BROWSING: true // true = login needed to search / view details (like your original design)
 };
 
