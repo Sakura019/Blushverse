@@ -666,3 +666,50 @@ if (window.matchMedia) {
     if (!localStorage.getItem("bv_theme")) applyTheme(e.matches ? "dark" : "light");
   });
 }
+
+// ---------- MOBILE HAMBURGER MENU ----------
+function setMenu(open) {
+  const nav = document.querySelector("nav");
+  const btn = $("bvHamburger");
+  if (!nav || !btn) return;
+  nav.classList.toggle("menu-open", open);
+  btn.setAttribute("aria-expanded", String(open));
+  btn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+}
+function toggleMenu() {
+  setMenu(!document.querySelector("nav").classList.contains("menu-open"));
+}
+document.addEventListener("click", (e) => {
+  const nav = document.querySelector("nav");
+  if (!nav || !nav.classList.contains("menu-open")) return;
+  const item = e.target.closest(".nav-links a, .nav-links button");
+  // close after picking an item (but keep open when switching theme), or when tapping outside
+  if ((item && !item.classList.contains("theme-toggle")) || !nav.contains(e.target)) setMenu(false);
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") setMenu(false); });
+window.addEventListener("resize", () => { if (window.innerWidth > 768) setMenu(false); });
+
+// ---------- FOOTER: shop shortcuts ----------
+function footerShop(cat) {
+  const btn = document.querySelector(`.shop-bar button[onclick*="'${cat}'"]`);
+  if (btn) btn.click();
+  $("bvShop").scrollIntoView({ behavior: "smooth" });
+}
+
+// ---------- COMING SOON BANNER ----------
+let csTimer;
+function showComingSoon(name, kind) {
+  $("bvCsMsg").textContent = kind === "social"
+    ? `Our ${name} page is launching soon — stay tuned! 💖`
+    : `${name} is on its way — check back soon! 💖`;
+  $("bvComingSoon").classList.add("show");
+  clearTimeout(csTimer);
+  csTimer = setTimeout(hideComingSoon, 3800);
+}
+function hideComingSoon() { $("bvComingSoon").classList.remove("show"); }
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("[data-cs]");
+  if (!el) return;
+  e.preventDefault();
+  showComingSoon(el.dataset.cs, el.dataset.csKind);
+});
